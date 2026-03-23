@@ -1,0 +1,361 @@
+{% extends 'base2.html' %}
+{% block title %}Sentiment Analysis{% endblock %}
+{% block topbar_title %}AI Sentiment Analysis{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --sa-ink: #1A1A2E;
+    --sa-slate: #5A6478;
+    --sa-mist: #F7F8FA;
+    --sa-border: rgba(0,0,0,0.08);
+    --sa-gold: #C9952A;
+    --sa-gold-bg: #FEF3DC;
+    --sa-green: #1A8C5B;
+    --sa-green-bg: #E8F5EE;
+    --sa-red: #C0392B;
+    --sa-red-bg: #FDECEA;
+    --sa-teal: #0891B2;
+    --sa-teal-bg: #E0F6FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .sa-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--sa-ink);
+  }
+
+  .sa-breadcrumb { font-size: 12px; color: var(--sa-slate); margin-bottom: 6px; }
+  .sa-breadcrumb a { color: var(--sa-slate); text-decoration: none; }
+  .sa-breadcrumb a:hover { color: var(--sa-ink); }
+
+  .sa-header { margin-bottom: 22px; }
+  .sa-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .sa-header p { font-size: 13.5px; color: var(--sa-slate); margin: 0; }
+
+  /* AI panel */
+  .sa-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .sa-ai-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .sa-ai-title { font-size: 13px; font-weight: 700; color: #C9952A; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .sa-ai-text { font-size: 13.5px; color: rgba(255,255,255,0.82); line-height: 1.6; margin: 0; }
+
+  /* Two-col */
+  .sa-cols {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .sa-cols { grid-template-columns: 1fr; } }
+
+  /* Card */
+  .sa-card {
+    background: #fff;
+    border: 1px solid var(--sa-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .sa-card:last-child { margin-bottom: 0; }
+  .sa-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--sa-border);
+    background: var(--sa-mist);
+  }
+  .sa-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .sa-card-body { padding: 20px; }
+
+  /* Sentiment overview pills */
+  .sentiment-pills {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .sentiment-pill {
+    flex: 1;
+    text-align: center;
+    padding: 16px 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+  }
+  .sentiment-pill.positive {
+    background: rgba(26,140,91,.06);
+    border-color: rgba(26,140,91,.2);
+  }
+  .sentiment-pill.neutral {
+    background: rgba(201,149,42,.06);
+    border-color: rgba(201,149,42,.2);
+  }
+  .sentiment-pill.negative {
+    background: rgba(192,57,43,.06);
+    border-color: rgba(192,57,43,.2);
+  }
+  .sentiment-pill-value {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+  .sentiment-pill.positive .sentiment-pill-value { color: var(--sa-green); }
+  .sentiment-pill.neutral  .sentiment-pill-value { color: var(--sa-gold); }
+  .sentiment-pill.negative .sentiment-pill-value { color: var(--sa-red); }
+  .sentiment-pill-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--sa-slate);
+  }
+
+  /* Topic section label */
+  .topic-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--sa-slate);
+    margin-bottom: 12px;
+  }
+
+  /* Topic bars */
+  .topic-bars { display: flex; flex-direction: column; gap: 10px; }
+  .topic-row { display: flex; align-items: center; gap: 10px; }
+  .topic-label {
+    width: 96px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--sa-slate);
+    flex-shrink: 0;
+  }
+  .topic-track {
+    flex: 1;
+    height: 7px;
+    background: rgba(0,0,0,0.07);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .topic-fill {
+    height: 100%;
+    border-radius: 99px;
+  }
+  .topic-fill.good { background: var(--sa-teal); }
+  .topic-fill.warn { background: var(--sa-gold); }
+  .topic-pct {
+    font-size: 12.5px;
+    font-weight: 700;
+    width: 36px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .topic-pct.good { color: var(--sa-teal); }
+  .topic-pct.warn { color: var(--sa-gold); }
+
+  /* Review cards */
+  .review-item {
+    border-radius: 10px;
+    border: 1px solid transparent;
+    border-left-width: 3px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .review-item:last-of-type { margin-bottom: 0; }
+  .review-item.positive {
+    background: rgba(26,140,91,.05);
+    border-color: rgba(26,140,91,.15);
+    border-left-color: var(--sa-green);
+  }
+  .review-item.negative {
+    background: rgba(192,57,43,.05);
+    border-color: rgba(192,57,43,.15);
+    border-left-color: var(--sa-red);
+  }
+
+  .review-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .review-tag.positive { color: var(--sa-green); }
+  .review-tag.negative { color: var(--sa-red); }
+
+  .review-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--sa-ink);
+    margin-bottom: 6px;
+    font-style: italic;
+  }
+  .review-meta {
+    font-size: 11px;
+    color: var(--sa-slate);
+  }
+  .review-meta strong { color: var(--sa-ink); font-style: normal; }
+
+  .sa-footnote {
+    font-size: 11.5px;
+    color: var(--sa-slate);
+    margin-top: 14px;
+    line-height: 1.6;
+    font-style: italic;
+  }
+  code {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    background: var(--sa-mist);
+    border: 1px solid var(--sa-border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--sa-teal);
+    font-style: normal;
+  }
+</style>
+
+<div class="sa-wrap">
+
+  <!-- Header -->
+  <div class="sa-header">
+    <div class="sa-breadcrumb">
+      <a href="{% url 'admin_panel:dashboard' %}">Dashboard</a> › Sentiment
+    </div>
+    <h1>Passenger Sentiment Analysis</h1>
+    <p>Feature #7 · BERT on reviews &amp; social media · Weekly insight reports</p>
+  </div>
+
+  <!-- AI panel -->
+  <div class="sa-ai-panel">
+    <div class="sa-ai-icon">🤖</div>
+    <div>
+      <div class="sa-ai-title">BERT Sentiment Model</div>
+      <p class="sa-ai-text">
+        BERT-based NLP classifies passenger reviews and Twitter/X mentions into positive, neutral,
+        and negative sentiment. Topics (punctuality, cleanliness, staff, pricing) are auto-tagged.
+        Weekly digest sent to management.
+      </p>
+    </div>
+  </div>
+
+  <!-- Two-column layout -->
+  <div class="sa-cols">
+
+    <!-- Left: overview + topic bars -->
+    <div>
+      <div class="sa-card">
+        <div class="sa-card-head">
+          <span>📊</span>
+          <h3>Sentiment Overview</h3>
+        </div>
+        <div class="sa-card-body">
+
+          <!-- Positive / Neutral / Negative pills -->
+          <div class="sentiment-pills">
+            <div class="sentiment-pill positive">
+              <div class="sentiment-pill-value">68%</div>
+              <div class="sentiment-pill-label">Positive</div>
+            </div>
+            <div class="sentiment-pill neutral">
+              <div class="sentiment-pill-value">21%</div>
+              <div class="sentiment-pill-label">Neutral</div>
+            </div>
+            <div class="sentiment-pill negative">
+              <div class="sentiment-pill-value">11%</div>
+              <div class="sentiment-pill-label">Negative</div>
+            </div>
+          </div>
+
+          <!-- Topic bars -->
+          <div class="topic-section-label">Sentiment by Topic</div>
+          <div class="topic-bars">
+              {% for topic in sentiment_topics %}
+               <div class="topic-row">
+                  <div class="topic-label">{{ topic.label }}</div>
+                       <div class="topic-track">
+                          <div class="topic-fill {{ topic.quality }}" style="width:{{ topic.score|default:0 }}%"></div>
+         </div>
+               <span class="topic-pct {{ topic.quality }}">{{ topic.score|default:0 }}%</span>
+           </div>
+  {% endfor %}
+</div>
+            <div class="topic-row">
+              <div class="topic-label">Cleanliness</div>
+              <div class="topic-track"><div class="topic-fill good" style="width:85%"></div></div>
+              <span class="topic-pct good">85%</span>
+            </div>
+            <div class="topic-row">
+              <div class="topic-label">Staff</div>
+              <div class="topic-track"><div class="topic-fill good" style="width:79%"></div></div>
+              <span class="topic-pct good">79%</span>
+            </div>
+            <div class="topic-row">
+              <div class="topic-label">Pricing</div>
+              <div class="topic-track"><div class="topic-fill warn" style="width:54%"></div></div>
+              <span class="topic-pct warn">54%</span>
+            </div>
+            <div class="topic-row">
+              <div class="topic-label">App / Booking</div>
+              <div class="topic-track"><div class="topic-fill good" style="width:88%"></div></div>
+              <span class="topic-pct good">88%</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: flagged reviews -->
+    <div>
+      <div class="sa-card">
+        <div class="sa-card-head">
+          <span>💬</span>
+          <h3>Recent Flagged Reviews</h3>
+        </div>
+        <div class="sa-card-body">
+
+          <div class="review-item positive">
+            <div class="review-tag positive">✓ Positive · App/Booking</div>
+            <div class="review-text">"Booking was so easy, M-Pesa payment confirmed in seconds. No more queuing at Kencom stage!"</div>
+            <div class="review-meta">Google Play · 2 days ago</div>
+          </div>
+
+          <div class="review-item negative">
+            <div class="review-tag negative">✕ Negative · Punctuality</div>
+            <div class="review-text">"Bus was 20 mins late this morning, no notification sent. Would appreciate SMS alerts."</div>
+            <div class="review-meta">Twitter/X · 1 day ago · <strong>Delay predictor activated</strong></div>
+          </div>
+
+          <div class="review-item positive">
+            <div class="review-tag positive">✓ Positive · Staff</div>
+            <div class="review-text">"Conductor was very professional, helped with the QR scan quickly."</div>
+            <div class="review-meta">App Review · 3 days ago</div>
+          </div>
+
+          <p class="sa-footnote">
+            Connect your BERT model to <code>admin_views.py → sentiment()</code> to populate live reviews.
+          </p>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /sa-cols -->
+
+</div><!-- /sa-wrap -->
+{% endblock %}

@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% block title %}Booking Confirmed{% endblock %}
+{% block topbar_title %}Booking Confirmed{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --bc-ink: #1A1A2E;
+    --bc-slate: #5A6478;
+    --bc-mist: #F7F8FA;
+    --bc-border: rgba(0,0,0,0.08);
+    --bc-gold: #C9952A;
+    --bc-gold-bg: #FEF3DC;
+    --bc-green: #1A8C5B;
+    --bc-green-bg: #E8F5EE;
+    --bc-blue: #1A5FAB;
+    --bc-blue-bg: #E8F0FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: scale(1); }
+    50%       { transform: scale(1.2); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .bc-outer {
+    max-width: 580px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--bc-ink);
+    animation: fadeUp 0.4s ease both;
+  }
+
+  /* Celebration header */
+  .bc-hero {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .bc-emoji {
+    font-size: 60px;
+    display: block;
+    margin-bottom: 14px;
+    animation: bounce 0.6s ease;
+  }
+  .bc-hero h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 0 0 8px;
+  }
+  .bc-hero p {
+    font-size: 14px;
+    color: var(--bc-slate);
+    margin: 0;
+  }
+
+  /* Main card */
+  .bc-card {
+    background: #fff;
+    border: 1px solid var(--bc-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .bc-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--bc-border);
+    background: var(--bc-mist);
+  }
+  .bc-card-head h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    color: var(--bc-gold);
+    letter-spacing: 0.5px;
+  }
+  .bc-card-body { padding: 20px; }
+
+  /* Trip detail grid */
+  .bc-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .bc-detail-item {}
+  .bc-detail-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--bc-slate);
+    margin-bottom: 4px;
+  }
+  .bc-detail-val {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--bc-ink);
+  }
+  .mono {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+  }
+
+  /* Tag */
+  .tag-blue {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--bc-blue-bg);
+    color: var(--bc-blue);
+  }
+
+  /* QR section */
+  .bc-qr-box {
+    text-align: center;
+    padding: 24px 20px;
+    background: var(--bc-mist);
+    border-radius: 10px;
+    border: 2px dashed rgba(0,0,0,0.1);
+    margin-bottom: 16px;
+  }
+  .bc-qr-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--bc-slate);
+    margin-bottom: 14px;
+  }
+  .bc-qr-img {
+    width: 148px;
+    height: 148px;
+    border-radius: 10px;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .bc-qr-ref {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 11.5px;
+    color: var(--bc-slate);
+    margin-top: 10px;
+  }
+
+  /* QR pending */
+  .bc-qr-pending {
+    text-align: center;
+    padding: 24px 20px;
+    background: var(--bc-mist);
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .bc-qr-pending-icon { font-size: 40px; margin-bottom: 10px; }
+  .bc-qr-pending p {
+    font-size: 13px;
+    color: var(--bc-slate);
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  /* Payment pending notice */
+  .bc-payment-notice {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--bc-gold-bg);
+    border: 1px solid rgba(201,149,42,.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .bc-payment-icon { font-size: 18px; flex-shrink: 0; }
+  .bc-payment-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--bc-gold);
+    margin-bottom: 3px;
+  }
+  .bc-payment-text { font-size: 13px; color: var(--bc-ink); line-height: 1.5; }
+
+  /* Action buttons */
+  .bc-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .bc-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 11px 22px;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--bc-ink);
+    border: 1px solid var(--bc-border);
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+  .bc-btn-outline:hover { background: var(--bc-mist); border-color: rgba(0,0,0,0.15); }
+
+  .bc-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 11px 22px;
+    border-radius: 10px;
+    background: var(--bc-gold);
+    color: #fff;
+    border: none;
+    text-decoration: none;
+    transition: opacity 0.15s;
+  }
+  .bc-btn-gold:hover { opacity: 0.88; }
+</style>
+
+<div class="bc-outer">
+
+  <!-- Hero -->
+  <div class="bc-hero">
+    <span class="bc-emoji">🎉</span>
+    <h1>Booking Confirmed!</h1>
+    <p>Your seat is reserved. Show this QR code to the conductor.</p>
+  </div>
+
+  <!-- Booking card -->
+  <div class="bc-card">
+    <div class="bc-card-head">
+      <span>🎫</span>
+      <h3>{{ booking.booking_ref }}</h3>
+    </div>
+    <div class="bc-card-body">
+
+      <!-- Trip details -->
+      <div class="bc-detail-grid">
+        <div class="bc-detail-item">
+          <div class="bc-detail-label">Route</div>
+          <div class="bc-detail-val">{{ booking.trip.route }}</div>
+        </div>
+        <div class="bc-detail-item">
+          <div class="bc-detail-label">Date &amp; Time</div>
+          <div class="bc-detail-val mono">{{ booking.trip.departure_time|date:"D d M, H:i" }}</div>
+        </div>
+        <div class="bc-detail-item">
+          <div class="bc-detail-label">Bus</div>
+          <div class="bc-detail-val mono">{{ booking.trip.bus.plate_number }}</div>
+        </div>
+        <div class="bc-detail-item">
+          <div class="bc-detail-label">Seat</div>
+          <div class="bc-detail-val">
+            {% if booking.seat %}
+              <span class="tag-blue">{{ booking.seat.seat_number }}</span>
+            {% else %}
+              —
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- QR code -->
+      {% if booking.qr_code %}
+      <div class="bc-qr-box">
+        <div class="bc-qr-label">Scan at the bus door</div>
+        <img src="{{ booking.qr_code.url }}" alt="QR Code" class="bc-qr-img">
+        <div class="bc-qr-ref">{{ booking.booking_ref }}</div>
+      </div>
+      {% else %}
+      <div class="bc-qr-pending">
+        <div class="bc-qr-pending-icon">📱</div>
+        <p>QR code generating… Check back shortly or show your booking reference.</p>
+      </div>
+      {% endif %}
+
+      <!-- Payment pending -->
+      <div class="bc-payment-notice">
+        <div class="bc-payment-icon">💳</div>
+        <div>
+          <div class="bc-payment-title">Payment Pending</div>
+          <div class="bc-payment-text">You'll receive an M-Pesa STK push to complete payment. Booking is held for 10 minutes.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="bc-actions">
+    <a href="{% url 'passenger:bookings' %}" class="bc-btn-outline">My Bookings</a>
+    <a href="{% url 'passenger:search' %}"   class="bc-btn-gold">Book Another Trip →</a>
+  </div>
+
+</div>
+{% endblock %}

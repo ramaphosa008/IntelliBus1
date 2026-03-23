@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% block title %}Cancel Booking{% endblock %}
+{% block topbar_title %}Refund Centre{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --cb-ink: #1A1A2E;
+    --cb-slate: #5A6478;
+    --cb-mist: #F7F8FA;
+    --cb-border: rgba(0,0,0,0.08);
+    --cb-gold: #C9952A;
+    --cb-gold-bg: #FEF3DC;
+    --cb-green: #1A8C5B;
+    --cb-green-bg: #E8F5EE;
+    --cb-red: #C0392B;
+    --cb-red-bg: #FDECEA;
+    --cb-red-border: rgba(192,57,43,0.2);
+    --cb-blue: #1A5FAB;
+    --cb-blue-bg: #E8F0FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .cb-wrap {
+    max-width: 540px;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--cb-ink);
+  }
+
+  .cb-breadcrumb { font-size: 12px; color: var(--cb-slate); margin-bottom: 6px; }
+  .cb-breadcrumb a { color: var(--cb-slate); text-decoration: none; }
+  .cb-breadcrumb a:hover { color: var(--cb-ink); }
+
+  .cb-header { margin-bottom: 22px; }
+  .cb-header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; margin: 0 0 4px; }
+
+  /* Card */
+  .cb-card {
+    background: #fff;
+    border: 1px solid var(--cb-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 0;
+  }
+  .cb-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--cb-border);
+    background: var(--cb-mist);
+  }
+  .cb-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .cb-card-body { padding: 20px; }
+
+  /* Booking summary rows */
+  .cb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .cb-row:last-child { border-bottom: none; margin-bottom: 0; }
+  .cb-label { color: var(--cb-slate); }
+  .cb-val { font-weight: 700; }
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+
+  .tag-blue {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--cb-blue-bg);
+    color: var(--cb-blue);
+  }
+
+  /* Warning notice */
+  .cb-warning {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--cb-gold-bg);
+    border: 1px solid rgba(201,149,42,.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 20px 0;
+  }
+  .cb-warning-icon { font-size: 18px; flex-shrink: 0; }
+  .cb-warning-title { font-size: 12.5px; font-weight: 700; color: var(--cb-gold); margin-bottom: 3px; }
+  .cb-warning-text  { font-size: 13px; color: var(--cb-ink); line-height: 1.5; }
+
+  /* Confirm cancel button */
+  .cb-btn-danger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 20px;
+    font-size: 13.5px;
+    font-weight: 700;
+    border-radius: 10px;
+    background: var(--cb-red);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+  }
+  .cb-btn-danger:hover { opacity: 0.88; }
+
+  /* Keep booking button */
+  .cb-btn-keep {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--cb-ink);
+    border: 1px solid var(--cb-border);
+    text-decoration: none;
+    transition: all 0.15s;
+    box-sizing: border-box;
+  }
+  .cb-btn-keep:hover { background: var(--cb-mist); border-color: rgba(0,0,0,0.15); }
+</style>
+
+<div class="cb-wrap">
+
+  <!-- Header -->
+  <div class="cb-header">
+    <div class="cb-breadcrumb">
+      <a href="{% url 'passenger:bookings' %}">My Bookings</a> › Cancel
+    </div>
+    <h1>Cancel Booking {{ booking.booking_ref }}</h1>
+  </div>
+
+  <!-- Card -->
+  <div class="cb-card">
+    <div class="cb-card-head">
+      <span>🎫</span>
+      <h3>Booking Summary</h3>
+    </div>
+    <div class="cb-card-body">
+
+      <!-- Trip details -->
+      <div class="cb-row">
+        <span class="cb-label">Route</span>
+        <span class="cb-val">{{ booking.trip.route }}</span>
+      </div>
+      <div class="cb-row">
+        <span class="cb-label">Departure</span>
+        <span class="cb-val mono">{{ booking.trip.departure_time|date:"D d M, H:i" }}</span>
+      </div>
+      <div class="cb-row" style="margin-bottom:0">
+        <span class="cb-label">Seat</span>
+        {% if booking.seat %}
+          <span class="tag-blue">{{ booking.seat.seat_number }}</span>
+        {% else %}
+          <span class="cb-val">—</span>
+        {% endif %}
+      </div>
+
+      <!-- Warning -->
+      <div class="cb-warning">
+        <div class="cb-warning-icon">⚠️</div>
+        <div>
+          <div class="cb-warning-title">Cancellation is irreversible</div>
+          <div class="cb-warning-text">Refund amount depends on how far in advance you cancel.</div>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form method="post" onsubmit="return confirm('Are you sure you want to cancel this booking?')">
+        {% csrf_token %}
+        <button type="submit" class="cb-btn-danger">
+          Confirm Cancellation &amp; Request Refund
+        </button>
+      </form>
+
+      <a href="{% url 'passenger:bookings' %}" class="cb-btn-keep">
+        ← Keep Booking
+      </a>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

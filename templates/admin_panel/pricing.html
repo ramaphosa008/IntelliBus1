@@ -1,0 +1,397 @@
+{% extends 'base2.html' %}
+{% block title %}Dynamic Pricing{% endblock %}
+{% block topbar_title %}AI Dynamic Pricing Engine{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --dp-ink: #1A1A2E;
+    --dp-slate: #5A6478;
+    --dp-mist: #F7F8FA;
+    --dp-border: rgba(0,0,0,0.08);
+    --dp-gold: #C9952A;
+    --dp-gold-bg: #FEF3DC;
+    --dp-green: #1A8C5B;
+    --dp-green-bg: #E8F5EE;
+    --dp-red: #C0392B;
+    --dp-red-bg: #FDECEA;
+    --dp-blue: #1A5FAB;
+    --dp-blue-bg: #E8F0FB;
+    --dp-electric: #0891B2;
+    --dp-electric-bg: #E0F6FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .dp-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--dp-ink);
+  }
+
+  /* Breadcrumb + header */
+  .dp-breadcrumb {
+    font-size: 12px;
+    color: var(--dp-slate);
+    margin-bottom: 6px;
+  }
+  .dp-breadcrumb a { color: var(--dp-slate); text-decoration: none; }
+  .dp-breadcrumb a:hover { color: var(--dp-ink); }
+  .dp-header { margin-bottom: 22px; }
+  .dp-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 0 0 4px;
+  }
+  .dp-header p {
+    font-size: 13.5px;
+    color: var(--dp-slate);
+    margin: 0;
+  }
+
+  /* AI panel */
+  .dp-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .dp-ai-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .dp-ai-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #C9952A;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .dp-ai-text {
+    font-size: 13.5px;
+    color: rgba(255,255,255,0.82);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* Two-col layout */
+  .dp-cols {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .dp-cols { grid-template-columns: 1fr; }
+  }
+
+  /* Card */
+  .dp-card {
+    background: #fff;
+    border: 1px solid var(--dp-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .dp-card:last-child { margin-bottom: 0; }
+  .dp-card-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--dp-border);
+    background: var(--dp-mist);
+  }
+  .dp-card-head h3 {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.2px;
+  }
+  .dp-card-body {
+    padding: 16px 20px;
+  }
+
+  /* Table */
+  .dp-table-wrap { overflow-x: auto; }
+  .dp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .dp-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--dp-slate);
+    background: var(--dp-mist);
+    border-bottom: 1px solid var(--dp-border);
+    white-space: nowrap;
+  }
+  .dp-table tbody tr {
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    transition: background 0.12s;
+  }
+  .dp-table tbody tr:last-child { border-bottom: none; }
+  .dp-table tbody tr:hover { background: var(--dp-mist); }
+  .dp-table td {
+    padding: 11px 16px;
+    vertical-align: middle;
+  }
+
+  /* Fare value */
+  .fare-ai {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dp-electric);
+  }
+  .fare-base {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    color: var(--dp-slate);
+  }
+  .fare-default {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+  }
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .tag-green { background: var(--dp-green-bg); color: var(--dp-green); }
+  .tag-gold  { background: var(--dp-gold-bg);  color: var(--dp-gold); }
+  .tag-blue  { background: var(--dp-blue-bg);  color: var(--dp-blue); }
+  .tag-red   { background: var(--dp-red-bg);   color: var(--dp-red); }
+
+  /* Route text */
+  .route-cell {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--dp-ink);
+    white-space: nowrap;
+  }
+  .route-arrow { color: var(--dp-slate); margin: 0 3px; }
+
+  /* Pricing schedule rows */
+  .schedule-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border-left: 3px solid transparent;
+    margin-bottom: 6px;
+  }
+  .schedule-row:last-child { margin-bottom: 0; }
+  .schedule-row.peak-am   { background: rgba(192,57,43,.05);  border-color: var(--dp-red); }
+  .schedule-row.shoulder  { background: rgba(201,149,42,.05); border-color: var(--dp-gold); }
+  .schedule-row.offpeak   { background: rgba(8,145,178,.05);  border-color: var(--dp-electric); }
+  .schedule-row.peak-pm   { background: rgba(192,57,43,.05);  border-color: var(--dp-red); }
+  .schedule-row.night     { background: rgba(26,95,171,.05);  border-color: var(--dp-blue); }
+  .sched-name { font-size: 12.5px; font-weight: 700; margin-bottom: 2px; }
+  .sched-time { font-size: 11.5px; color: var(--dp-slate); }
+
+  /* Override hint */
+  .dp-hint {
+    font-size: 13px;
+    color: var(--dp-slate);
+    line-height: 1.6;
+    margin: 0 0 14px;
+  }
+
+  /* Button */
+  .dp-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #fff;
+    color: var(--dp-ink);
+    border: 1px solid var(--dp-border);
+    border-radius: 8px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-sizing: border-box;
+  }
+  .dp-btn:hover {
+    background: var(--dp-mist);
+    border-color: rgba(0,0,0,0.15);
+  }
+
+  /* Empty state */
+  .dp-empty {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--dp-slate);
+    font-size: 13.5px;
+  }
+</style>
+
+<div class="dp-wrap">
+
+  <!-- Header -->
+  <div class="dp-header">
+    <div class="dp-breadcrumb">
+      <a href="{% url 'admin_panel:dashboard' %}">Dashboard</a> › Dynamic Pricing
+    </div>
+    <h1>AI Dynamic Pricing Engine</h1>
+    <p>Feature #2 · Reinforcement Learning · Fare range: KES 55–100 within NTSA bands</p>
+  </div>
+
+  <!-- AI insight panel -->
+  <div class="dp-ai-panel">
+    <div class="dp-ai-icon">🤖</div>
+    <div>
+      <div class="dp-ai-title">Reinforcement Learning Pricing Model</div>
+      <p class="dp-ai-text">
+        The RL model adjusts fares every 30 minutes based on demand, occupancy, time-to-departure, and competitor pricing.
+        All fares stay within NTSA-approved bands. Peak hours command base fare; off-peak gets up to 30% discount to drive ridership.
+      </p>
+    </div>
+  </div>
+
+  <!-- Two-column content -->
+  <div class="dp-cols">
+
+    <!-- Live fares table -->
+    <div class="dp-card">
+      <div class="dp-card-head">
+        <span>💹</span>
+        <h3>Upcoming Trips — Live Fares</h3>
+      </div>
+      <div class="dp-table-wrap">
+        <table class="dp-table">
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>Time</th>
+              <th>Base Fare</th>
+              <th>AI Fare</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for trip in trips %}
+            <tr>
+              <td>
+                <span class="route-cell">
+                  {{ trip.route.origin }}<span class="route-arrow">→</span>{{ trip.route.destination }}
+                </span>
+              </td>
+              <td><span class="mono">{{ trip.departure_time|time:"H:i" }}</span></td>
+              <td><span class="fare-base">{{ trip.route.base_fare }}</span></td>
+              <td>
+                <span class="{% if trip.fare_override %}fare-ai{% else %}fare-default{% endif %}">
+                  {{ trip.fare }}
+                </span>
+              </td>
+              <td>
+                     <span class="{% if trip.fare_override %}fare-ai{% else %}fare-default{% endif %}">
+                     {% if trip.fare_override %}{{ trip.fare_override }}{% else %}{{ trip.route.base_fare }}{% endif %}
+                     </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5">
+                <div class="dp-empty">No upcoming trips.</div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div>
+
+      <!-- Pricing schedule -->
+      <div class="dp-card">
+        <div class="dp-card-head">
+          <span>🕐</span>
+          <h3>Pricing Schedule</h3>
+        </div>
+        <div class="dp-card-body">
+          <div class="schedule-row peak-am">
+            <div>
+              <div class="sched-name">Peak Morning</div>
+              <div class="sched-time">06:00 – 09:00</div>
+            </div>
+            <span class="tag tag-red">Base fare</span>
+          </div>
+          <div class="schedule-row shoulder">
+            <div>
+              <div class="sched-name">Shoulder AM</div>
+              <div class="sched-time">09:00 – 11:00</div>
+            </div>
+            <span class="tag tag-gold">−10%</span>
+          </div>
+          <div class="schedule-row offpeak">
+            <div>
+              <div class="sched-name">Off-Peak</div>
+              <div class="sched-time">11:00 – 16:00</div>
+            </div>
+            <span class="tag tag-green">−30%</span>
+          </div>
+          <div class="schedule-row peak-pm">
+            <div>
+              <div class="sched-name">Peak Evening</div>
+              <div class="sched-time">17:00 – 20:00</div>
+            </div>
+            <span class="tag tag-red">Base fare</span>
+          </div>
+          <div class="schedule-row night">
+            <div>
+              <div class="sched-name">Night</div>
+              <div class="sched-time">20:00 – 06:00</div>
+            </div>
+            <span class="tag tag-blue">−20%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Override card -->
+      <div class="dp-card">
+        <div class="dp-card-head">
+          <span>⚙️</span>
+          <h3>Override a Fare</h3>
+        </div>
+        <div class="dp-card-body">
+          <p class="dp-hint">
+            Manually override the AI price via Django Admin → Trips → Edit Trip → Fare Override field.
+          </p>
+          <a href="/admin/bookings/trip/" class="dp-btn">
+            Open Django Admin →
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /dp-cols -->
+
+</div><!-- /dp-wrap -->
+{% endblock %}

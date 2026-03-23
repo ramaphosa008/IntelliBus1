@@ -1,0 +1,348 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Track Bus{% endblock %}
+{% block topbar_title %}Live Tracking{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --tr-ink: #1A1A2E;
+    --tr-slate: #5A6478;
+    --tr-mist: #F7F8FA;
+    --tr-border: rgba(0,0,0,0.08);
+    --tr-gold: #C9952A;
+    --tr-gold-bg: #FEF3DC;
+    --tr-green: #1A8C5B;
+    --tr-green-bg: #E8F5EE;
+    --tr-red: #C0392B;
+    --tr-red-bg: #FDECEA;
+    --tr-blue: #1A5FAB;
+    --tr-blue-bg: #E8F0FB;
+    --tr-teal: #0891B2;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(8,145,178,0.5); }
+    50%       { box-shadow: 0 0 0 8px rgba(8,145,178,0); }
+  }
+  @keyframes ripple {
+    0%   { box-shadow: 0 0 0 0 rgba(8,145,178,0.4); }
+    100% { box-shadow: 0 0 0 14px rgba(8,145,178,0); }
+  }
+
+  .tr-wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--tr-ink);
+  }
+
+  .tr-breadcrumb { font-size: 12px; color: var(--tr-slate); margin-bottom: 6px; }
+  .tr-breadcrumb a { color: var(--tr-slate); text-decoration: none; }
+  .tr-breadcrumb a:hover { color: var(--tr-ink); }
+
+  .tr-header { margin-bottom: 24px; }
+  .tr-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .tr-header p { font-size: 13.5px; color: var(--tr-slate); margin: 0; }
+
+  /* Two-col */
+  .tr-cols {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .tr-cols { grid-template-columns: 1fr; } }
+
+  /* Map panel */
+  .tr-map {
+    background: linear-gradient(135deg, #0D1B2A 0%, #1B3A5C 100%);
+    border-radius: var(--radius);
+    height: 230px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .tr-map-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(8,145,178,.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(8,145,178,.1) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .tr-map-route {
+    position: absolute;
+    width: 76%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--tr-teal), #185FA5);
+    top: 50%;
+    left: 12%;
+    transform: translateY(-50%);
+    border-radius: 2px;
+  }
+
+  /* Stop dots */
+  .tr-stop {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+  }
+  .tr-stop.origin {
+    left: 12%;
+    background: var(--tr-gold);
+    box-shadow: 0 0 0 4px rgba(201,149,42,.3);
+  }
+  .tr-stop.current {
+    left: 48%;
+    background: var(--tr-teal);
+    animation: ripple 1.6s ease-out infinite;
+  }
+  .tr-stop.dest {
+    right: 12%;
+    background: var(--tr-red);
+    box-shadow: 0 0 0 4px rgba(192,57,43,.3);
+  }
+
+  /* Stop labels */
+  .tr-stop-label {
+    position: absolute;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: rgba(255,255,255,0.55);
+    white-space: nowrap;
+  }
+  .tr-stop-label.origin  { left: 12%; top: calc(50% + 16px); transform: translateX(-30%); }
+  .tr-stop-label.current { left: 48%; top: calc(50% + 16px); transform: translateX(-50%); color: rgba(8,145,178,0.9); }
+  .tr-stop-label.dest    { right: 12%; top: calc(50% + 16px); transform: translateX(30%); }
+
+  /* Live badge */
+  .tr-live-badge {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(4px);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    color: var(--tr-teal);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tr-live-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--tr-teal);
+    border-radius: 50%;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  /* Card */
+  .tr-card {
+    background: #fff;
+    border: 1px solid var(--tr-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .tr-card:last-child { margin-bottom: 0; }
+  .tr-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--tr-border);
+    background: var(--tr-mist);
+  }
+  .tr-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .tr-card-body { padding: 20px; }
+
+  /* Info rows */
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: var(--tr-slate); }
+  .info-val { font-weight: 700; }
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .tag-green { background: var(--tr-green-bg); color: var(--tr-green); }
+  .tag-blue  { background: var(--tr-blue-bg);  color: var(--tr-blue); }
+  .tag-red   { background: var(--tr-red-bg);   color: var(--tr-red); }
+
+  /* Delay highlight */
+  .eta-delayed { color: var(--tr-red); font-weight: 700; }
+
+  /* AI panel */
+  .tr-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .tr-ai-title { font-size: 12px; font-weight: 700; color: #C9952A; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .tr-ai-text { font-size: 13px; color: rgba(255,255,255,0.8); line-height: 1.6; margin: 0; }
+  .tr-ai-on-time  { color: var(--tr-teal); font-weight: 700; }
+  .tr-ai-delayed  { color: #F0856A; font-weight: 700; }
+
+  /* Back button */
+  .tr-btn-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #fff;
+    color: var(--tr-ink);
+    border: 1px solid var(--tr-border);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.15s;
+    box-sizing: border-box;
+  }
+  .tr-btn-back:hover { background: var(--tr-mist); border-color: rgba(0,0,0,0.15); }
+</style>
+
+<div class="tr-wrap">
+
+  <!-- Header -->
+  <div class="tr-header">
+    <div class="tr-breadcrumb">
+      <a href="{% url 'passenger:home' %}">Home</a> › Track Bus
+    </div>
+    <h1>Live Bus Tracking</h1>
+    <p>{{ trip.route }} · {{ trip.departure_time|date:"D d M, H:i" }}</p>
+  </div>
+
+  <div class="tr-cols">
+
+    <!-- Left column -->
+    <div>
+
+      <!-- Map panel -->
+      <div class="tr-map">
+        <div class="tr-map-grid"></div>
+        <div class="tr-map-route"></div>
+
+        <div class="tr-stop origin"></div>
+        <div class="tr-stop current"></div>
+        <div class="tr-stop dest"></div>
+
+        <span class="tr-stop-label origin">Origin</span>
+        <span class="tr-stop-label current">Bus now</span>
+        <span class="tr-stop-label dest">Destination</span>
+
+        <div class="tr-live-badge">
+          <div class="tr-live-dot"></div>
+          LIVE · {{ trip.bus.plate_number }}
+        </div>
+      </div>
+
+      <!-- Bus info -->
+      <div class="tr-card">
+        <div class="tr-card-head">
+          <span>🚌</span>
+          <h3>Bus Info</h3>
+        </div>
+        <div class="tr-card-body">
+          <div class="info-row">
+            <span class="info-label">Plate</span>
+            <span class="info-val mono">{{ trip.bus.plate_number }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Driver</span>
+            <span class="info-val">{{ trip.bus.driver.get_full_name|default:"—" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="tag tag-{% if trip.status == 'en_route' %}green{% elif trip.status == 'cancelled' %}red{% else %}blue{% endif %}">
+              {{ trip.get_status_display }}
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Seats occupied</span>
+            <span class="info-val">{{ trip.booked_seats }}/{{ trip.bus.capacity }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left col -->
+
+    <!-- Right column -->
+    <div>
+
+      <!-- AI delay panel -->
+      <div class="tr-ai-panel">
+        <div class="tr-ai-title">🤖 AI Delay Predictor</div>
+        <p class="tr-ai-text">
+          {% if trip.predicted_delay_minutes > 0 %}
+            Predicted delay: <span class="tr-ai-delayed">+{{ trip.predicted_delay_minutes }} minutes</span> due to traffic conditions. Revised ETA updated.
+          {% else %}
+            This trip is currently <span class="tr-ai-on-time">on schedule</span>. No significant delays predicted.
+          {% endif %}
+        </p>
+      </div>
+
+      <!-- Trip details -->
+      <div class="tr-card">
+        <div class="tr-card-head">
+          <span>📋</span>
+          <h3>Trip Details</h3>
+        </div>
+        <div class="tr-card-body">
+          <div class="info-row">
+            <span class="info-label">Route</span>
+            <span class="info-val">{{ trip.route }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Departure</span>
+            <span class="info-val mono">{{ trip.departure_time|time:"H:i" }}</span>
+          </div>
+          {% if trip.predicted_delay_minutes > 0 %}
+          <div class="info-row">
+            <span class="info-label">Revised ETA</span>
+            <span class="eta-delayed mono">+{{ trip.predicted_delay_minutes }} min</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Back button -->
+      <a href="{% url 'passenger:bookings' %}" class="tr-btn-back">
+        ← Back to Bookings
+      </a>
+
+    </div><!-- /right col -->
+
+  </div><!-- /tr-cols -->
+
+</div>
+{% endblock %}

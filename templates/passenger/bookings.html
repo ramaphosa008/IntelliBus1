@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% load static %}
+{% block title %}My Bookings{% endblock %}
+{% block topbar_title %}My Bookings{% endblock %}
+
+{% block content %}
+<style>
+  .bk-wrap { padding: 32px; min-height: 100vh; }
+
+  /* Header */
+  .bk-header { margin-bottom: 30px; }
+  .bk-breadcrumb {
+    font-family: 'Fira Code', monospace;
+    font-size: 10.5px; color: var(--slate);
+    letter-spacing: .8px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bk-breadcrumb a { color: var(--gold); font-weight: 600; text-decoration: none; }
+  .bk-breadcrumb a:hover { text-decoration: underline; }
+  .bk-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px; font-weight: 800;
+    color: var(--ink); letter-spacing: -.5px;
+  }
+  .bk-count {
+    font-size: 13.5px; color: var(--slate); margin-top: 5px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .bk-count-pill {
+    font-family: 'Fira Code', monospace;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 9px; border-radius: 20px;
+    background: var(--gold-glow); color: var(--gold);
+    border: 1px solid rgba(212,146,10,.2);
+  }
+
+  /* Booking list */
+  .bk-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .bk-card {
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1.5px solid var(--mist);
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(26,18,8,.06);
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    position: relative;
+  }
+  .bk-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(26,18,8,.12);
+    border-color: rgba(212,146,10,.3);
+  }
+  .bk-card-accent {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, var(--gold), var(--gold2));
+    border-radius: 16px 0 0 16px;
+  }
+  .bk-card-accent.cancelled { background: var(--coral); }
+  .bk-card-accent.no-show   { background: var(--gold2); }
+
+  .bk-card-inner {
+    padding: 18px 20px 18px 24px;
+    display: flex; align-items: center;
+    gap: 20px; flex-wrap: wrap;
+  }
+
+  /* Route block */
+  .bk-route { flex: 1; min-width: 180px; }
+  .bk-route-name {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700; font-size: 15.5px; color: var(--ink);
+    letter-spacing: -.2px;
+  }
+  .bk-route-time {
+    font-family: 'Fira Code', monospace;
+    font-size: 11.5px; color: var(--slate);
+    margin-top: 4px; display: flex; align-items: center; gap: 5px;
+  }
+  .bk-route-time::before {
+    content: '🕐'; font-size: 11px;
+  }
+
+  /* Meta blocks */
+  .bk-meta { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  .bk-field { display: flex; flex-direction: column; gap: 4px; }
+  .bk-field-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 9px; font-weight: 700;
+    color: var(--slate); letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .bk-ref {
+    font-family: 'Fira Code', monospace;
+    font-size: 12.5px; font-weight: 600;
+    color: var(--ink2);
+    background: var(--fog);
+    padding: 3px 9px; border-radius: 6px;
+    border: 1px solid var(--mist);
+  }
+
+  /* Tags */
+  .tag { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:10.5px;font-weight:600;font-family:'Fira Code',monospace }
+  .tag-green  { background:rgba(29,184,122,.12);color:#0A9E63 }
+  .tag-blue   { background:rgba(37,99,235,.1);color:#2563EB }
+  .tag-gold   { background:rgba(212,146,10,.14);color:#A06C00 }
+  .tag-red    { background:rgba(224,80,80,.1);color:var(--coral) }
+
+  /* Actions */
+  .bk-actions { display: flex; gap: 8px; margin-left: auto; }
+  .btn { display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;border:none;font-family:'Outfit',sans-serif;text-decoration:none }
+  .btn-sm { padding:7px 14px;font-size:12px;border-radius:8px }
+  .btn-gold { background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ink) }
+  .btn-gold:hover { transform:translateY(-1px);box-shadow:0 5px 18px rgba(212,146,10,.4) }
+  .btn-outline { background:transparent;border:1.5px solid var(--mist);color:var(--ink) }
+  .btn-outline:hover { border-color:var(--gold);color:var(--gold) }
+  .btn-danger { background:transparent;border:1.5px solid rgba(224,80,80,.35);color:var(--coral) }
+  .btn-danger:hover { background:rgba(224,80,80,.06);border-color:var(--coral) }
+
+  /* Empty state */
+  .bk-empty {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 80px 32px; text-align: center;
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1.5px dashed var(--mist);
+  }
+  .bk-empty-icon {
+    width: 72px; height: 72px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(212,146,10,.12), rgba(212,146,10,.04));
+    border: 1px solid rgba(212,146,10,.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; margin-bottom: 20px;
+  }
+  .bk-empty h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 800; color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .bk-empty p { font-size: 14px; color: var(--slate); margin-bottom: 22px; max-width: 280px; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .bk-card { animation: fadeUp .3s ease both; }
+  {% for b in bookings %}.bk-card:nth-child({{ forloop.counter }}){animation-delay:{{ forloop.counter0 }}00ms}{% endfor %}
+</style>
+
+<div class="bk-wrap">
+
+  <!-- Header -->
+  <div class="bk-header">
+    <div class="bk-breadcrumb">
+      <a href="{% url 'passenger:home' %}">Home</a>
+      <span>›</span>
+      My Bookings
+    </div>
+    <h1 class="bk-title">My Bookings</h1>
+    <div class="bk-count">
+      <span class="bk-count-pill">{{ bookings|length }}</span>
+      booking{{ bookings|length|pluralize }} total
+    </div>
+  </div>
+
+  {% if bookings %}
+  <div class="bk-list">
+    {% for b in bookings %}
+    <div class="bk-card">
+
+      <!-- Accent bar colour by status -->
+      <div class="bk-card-accent
+        {% if b.status == 'cancelled' %}cancelled
+        {% elif b.status == 'no_show' %}no-show{% endif %}">
+      </div>
+
+      <div class="bk-card-inner">
+
+        <!-- Route -->
+        <div class="bk-route">
+          <div class="bk-route-name">{{ b.trip.route }}</div>
+          <div class="bk-route-time">{{ b.trip.departure_time|date:"D d M Y, H:i" }}</div>
+        </div>
+
+        <!-- Meta -->
+        <div class="bk-meta">
+
+          <div class="bk-field">
+            <span class="bk-field-label">Seat</span>
+            {% if b.seat %}
+              <span class="tag tag-blue">{{ b.seat.seat_number }}</span>
+            {% else %}
+              <span style="color:var(--slate);font-size:13px">—</span>
+            {% endif %}
+          </div>
+
+          <div class="bk-field">
+            <span class="bk-field-label">Ref</span>
+            <span class="bk-ref">{{ b.booking_ref }}</span>
+          </div>
+
+          <div class="bk-field">
+            <span class="bk-field-label">Status</span>
+            {% if b.status == 'confirmed' %}
+              <span class="tag tag-green">✓ Confirmed</span>
+            {% elif b.status == 'cancelled' %}
+              <span class="tag tag-red">✕ Cancelled</span>
+            {% elif b.status == 'no_show' %}
+              <span class="tag tag-gold">No Show</span>
+            {% else %}
+              <span class="tag tag-blue">{{ b.get_status_display }}</span>
+            {% endif %}
+          </div>
+
+        </div>
+
+        <!-- Actions -->
+        <div class="bk-actions">
+          <a href="{% url 'passenger:track' b.trip.id %}" class="btn btn-sm btn-outline">📍 Track</a>
+          {% if b.status == 'confirmed' %}
+          <a href="{% url 'passenger:refund' b.id %}" class="btn btn-sm btn-danger">Cancel</a>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="bk-empty">
+    <div class="bk-empty-icon">🎫</div>
+    <h2>No bookings yet</h2>
+    <p>Book your first trip and skip the queue at the stage.</p>
+    <a href="{% url 'passenger:search' %}" class="btn btn-gold">Find a Trip →</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

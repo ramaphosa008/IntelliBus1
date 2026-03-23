@@ -1,0 +1,292 @@
+{% extends 'base2.html' %}
+{% block title %}Route Optimiser{% endblock %}
+{% block topbar_title %}AI Route Optimiser{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --ro-ink: #1A1A2E;
+    --ro-slate: #5A6478;
+    --ro-mist: #F7F8FA;
+    --ro-border: rgba(0,0,0,0.08);
+    --ro-gold: #C9952A;
+    --ro-gold-bg: #FEF3DC;
+    --ro-green: #1A8C5B;
+    --ro-green-bg: #E8F5EE;
+    --ro-red: #C0392B;
+    --ro-red-bg: #FDECEA;
+    --ro-blue: #1A5FAB;
+    --ro-blue-bg: #E8F0FB;
+    --ro-teal: #0891B2;
+    --ro-teal-bg: #E0F6FB;
+    --ro-purple: #6C3FC8;
+    --ro-purple-bg: #EDE8FA;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .ro-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--ro-ink);
+  }
+
+  .ro-breadcrumb { font-size: 12px; color: var(--ro-slate); margin-bottom: 6px; }
+  .ro-breadcrumb a { color: var(--ro-slate); text-decoration: none; }
+  .ro-breadcrumb a:hover { color: var(--ro-ink); }
+
+  .ro-header { margin-bottom: 22px; }
+  .ro-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .ro-header p { font-size: 13.5px; color: var(--ro-slate); margin: 0; }
+
+  /* AI panel */
+  .ro-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .ro-ai-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .ro-ai-title { font-size: 13px; font-weight: 700; color: #C9952A; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .ro-ai-text { font-size: 13.5px; color: rgba(255,255,255,0.82); line-height: 1.6; margin: 0; }
+
+  /* Two-col */
+  .ro-cols {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .ro-cols { grid-template-columns: 1fr; } }
+
+  /* Card */
+  .ro-card {
+    background: #fff;
+    border: 1px solid var(--ro-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .ro-card:last-child { margin-bottom: 0; }
+  .ro-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--ro-border);
+    background: var(--ro-mist);
+  }
+  .ro-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .ro-card-body { padding: 16px; }
+
+  /* Table */
+  .ro-table-wrap { overflow-x: auto; }
+  .ro-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ro-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--ro-slate);
+    background: var(--ro-mist);
+    border-bottom: 1px solid var(--ro-border);
+    white-space: nowrap;
+  }
+  .ro-table tbody tr { border-bottom: 1px solid rgba(0,0,0,0.04); transition: background 0.12s; }
+  .ro-table tbody tr:last-child { border-bottom: none; }
+  .ro-table tbody tr:hover { background: #FAFBFC; }
+  .ro-table td { padding: 12px 16px; vertical-align: middle; }
+
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+  .route-name { font-weight: 700; font-size: 13.5px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .tag-green  { background: var(--ro-green-bg);  color: var(--ro-green); }
+  .tag-gold   { background: var(--ro-gold-bg);   color: var(--ro-gold); }
+  .tag-red    { background: var(--ro-red-bg);    color: var(--ro-red); }
+  .tag-blue   { background: var(--ro-blue-bg);   color: var(--ro-blue); }
+  .tag-teal   { background: var(--ro-teal-bg);   color: var(--ro-teal); }
+  .tag-purple { background: var(--ro-purple-bg); color: var(--ro-purple); }
+
+  /* Corridor suggestions */
+  .corridor-item {
+    border-radius: 10px;
+    border: 1px solid transparent;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  .corridor-item:last-of-type { margin-bottom: 0; }
+  .corridor-item.high   { background: rgba(26,140,91,.05);  border-color: rgba(26,140,91,.2); }
+  .corridor-item.medium { background: rgba(201,149,42,.05); border-color: rgba(201,149,42,.2); }
+  .corridor-item.explore{ background: rgba(8,145,178,.05);  border-color: rgba(8,145,178,.2); }
+
+  .corridor-priority {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+  }
+  .corridor-priority.high   { color: var(--ro-green); }
+  .corridor-priority.medium { color: var(--ro-gold); }
+  .corridor-priority.explore{ color: var(--ro-teal); }
+
+  .corridor-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+  .corridor-note { font-size: 11.5px; color: var(--ro-slate); }
+
+  .ro-footnote { font-size: 11px; color: var(--ro-slate); margin-top: 12px; line-height: 1.5; font-style: italic; }
+
+  /* Add route button */
+  .ro-btn-gold {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--ro-gold);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    box-sizing: border-box;
+  }
+  .ro-btn-gold:hover { opacity: 0.88; }
+
+  /* Empty state */
+  .ro-empty { text-align: center; padding: 32px 20px; color: var(--ro-slate); font-size: 13.5px; }
+</style>
+
+<div class="ro-wrap">
+
+  <!-- Header -->
+  <div class="ro-header">
+    <div class="ro-breadcrumb">
+      <a href="{% url 'admin_panel:dashboard' %}">Dashboard</a> › Route Optimiser
+    </div>
+    <h1>AI Route Optimiser</h1>
+    <p>Feature #9 · K-Means Clustering · Discovers unserved passenger corridors</p>
+  </div>
+
+  <!-- AI panel -->
+  <div class="ro-ai-panel">
+    <div class="ro-ai-icon">🤖</div>
+    <div>
+      <div class="ro-ai-title">K-Means Clustering — Corridor Discovery</div>
+      <p class="ro-ai-text">
+        K-Means clusters passenger pickup locations and destination demand to identify high-density corridors
+        not currently served. Updated weekly from booking data and AfricasTalking location signals.
+      </p>
+    </div>
+  </div>
+
+  <!-- Two-column -->
+  <div class="ro-cols">
+
+    <!-- Active routes table -->
+    <div class="ro-card">
+      <div class="ro-card-head">
+        <span>🗺️</span>
+        <h3>Active Routes</h3>
+      </div>
+      <div class="ro-table-wrap">
+        <table class="ro-table">
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>Distance</th>
+              <th>Base Fare</th>
+              <th>Type</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for route in routes %}
+            <tr>
+              <td><span class="route-name">{{ route.name }}</span></td>
+              <td><span class="mono">{{ route.distance_km }} km</span></td>
+              <td><span class="mono">KES {{ route.base_fare }}</span></td>
+              <td>
+                {% if route.is_scheduled %}
+                  <span class="tag tag-blue">Scheduled</span>
+                {% else %}
+                  <span class="tag tag-purple">Digital Pass</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if route.is_active %}
+                  <span class="tag tag-green">Active</span>
+                {% else %}
+                  <span class="tag tag-red">Inactive</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5"><div class="ro-empty">No routes configured.</div></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div>
+
+      <!-- AI suggested corridors -->
+      <div class="ro-card">
+        <div class="ro-card-head">
+          <span>💡</span>
+          <h3>AI Suggested Corridors</h3>
+        </div>
+        <div class="ro-card-body">
+
+          <div class="corridor-item high">
+            <div class="corridor-priority high">● High Priority</div>
+            <div class="corridor-name">Kencom → South C</div>
+            <div class="corridor-note">~340 daily passengers — no current coverage</div>
+          </div>
+
+          <div class="corridor-item medium">
+            <div class="corridor-priority medium">● Medium Priority</div>
+            <div class="corridor-name">GPO → Langata</div>
+            <div class="corridor-note">~210 daily passengers — partial coverage</div>
+          </div>
+
+          <div class="corridor-item explore">
+            <div class="corridor-priority explore">● Exploratory</div>
+            <div class="corridor-name">Archives → Uthiru</div>
+            <div class="corridor-note">~180 daily passengers — new corridor</div>
+          </div>
+
+          <p class="ro-footnote">Powered by K-Means on 90-day booking location data. Connect real GPS data to improve accuracy.</p>
+        </div>
+      </div>
+
+      <!-- Add route -->
+      <a href="/admin/bookings/route/add/" class="ro-btn-gold">+ Add New Route</a>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

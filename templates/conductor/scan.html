@@ -1,0 +1,335 @@
+{% extends 'base3.html' %}
+{% block title %}Scan Tickets{% endblock %}
+{% block topbar_title %}QR Scanner{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --sc-ink: #1A1A2E;
+    --sc-slate: #5A6478;
+    --sc-mist: #F7F8FA;
+    --sc-border: rgba(0,0,0,0.08);
+    --sc-gold: #C9952A;
+    --sc-gold-bg: #FEF3DC;
+    --sc-green: #1A8C5B;
+    --sc-green-bg: #E8F5EE;
+    --sc-green-border: rgba(26,140,91,0.2);
+    --sc-red: #C0392B;
+    --sc-red-bg: #FDECEA;
+    --sc-red-border: rgba(192,57,43,0.2);
+    --sc-blue: #1A5FAB;
+    --sc-blue-bg: #E8F0FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .sc-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--sc-ink);
+  }
+
+  .sc-breadcrumb { font-size: 12px; color: var(--sc-slate); margin-bottom: 6px; }
+  .sc-breadcrumb a { color: var(--sc-slate); text-decoration: none; }
+  .sc-breadcrumb a:hover { color: var(--sc-ink); }
+
+  .sc-header { margin-bottom: 24px; }
+  .sc-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .sc-header p { font-size: 13.5px; color: var(--sc-slate); margin: 0; }
+
+  /* Two-col layout */
+  .sc-cols {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 760px) { .sc-cols { grid-template-columns: 1fr; } }
+
+  /* Card */
+  .sc-card {
+    background: #fff;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .sc-card:last-child { margin-bottom: 0; }
+  .sc-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--sc-border);
+    background: var(--sc-mist);
+  }
+  .sc-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .sc-card-head h3.valid   { color: var(--sc-green); }
+  .sc-card-head h3.fraud   { color: var(--sc-red); }
+  .sc-card-head h3.invalid { color: var(--sc-red); }
+  .sc-card-body { padding: 20px; }
+
+  /* Form */
+  .sc-form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--sc-slate);
+    margin-bottom: 8px;
+  }
+  .sc-input {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-align: center;
+    border: 1.5px solid var(--sc-border);
+    border-radius: 10px;
+    background: var(--sc-mist);
+    color: var(--sc-ink);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+  }
+  .sc-input:focus {
+    border-color: var(--sc-gold);
+    background: #fff;
+  }
+  .sc-input::placeholder { color: rgba(0,0,0,0.2); letter-spacing: 3px; }
+
+  .sc-btn-gold {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    background: var(--sc-gold);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    box-sizing: border-box;
+  }
+  .sc-btn-gold:hover { opacity: 0.88; }
+
+  /* Result info grid */
+  .sc-result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sc-result-cell {
+    border-radius: 8px;
+    padding: 12px 14px;
+    border: 1px solid transparent;
+  }
+  .sc-result-cell.valid-cell {
+    background: var(--sc-green-bg);
+    border-color: var(--sc-green-border);
+  }
+  .sc-result-cell-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--sc-slate);
+    margin-bottom: 4px;
+  }
+  .sc-result-cell-value {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--sc-ink);
+  }
+  .sc-result-cell-value.mono {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+  }
+
+  /* Fraud / error alert */
+  .sc-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--sc-red-border);
+    border-left: 3px solid var(--sc-red);
+    background: var(--sc-red-bg);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sc-red);
+  }
+  .sc-alert-icon { font-size: 18px; flex-shrink: 0; }
+
+  /* AI panel */
+  .sc-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .sc-ai-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #C9952A;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+  .sc-ai-text {
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.8);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* Nav buttons */
+  .sc-btn-outline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #fff;
+    color: var(--sc-ink);
+    border: 1px solid var(--sc-border);
+    border-radius: 9px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+  }
+  .sc-btn-outline:last-child { margin-bottom: 0; }
+  .sc-btn-outline:hover { background: var(--sc-mist); border-color: rgba(0,0,0,0.15); }
+</style>
+
+<div class="sc-wrap">
+
+  <!-- Header -->
+  <div class="sc-header">
+    <div class="sc-breadcrumb">
+      <a href="{% url 'conductor:home' %}">Dashboard</a> › Scan Tickets
+    </div>
+    <h1>QR Ticket Scanner</h1>
+    <p>Enter booking reference to verify and board passenger</p>
+  </div>
+
+  <div class="sc-cols">
+
+    <!-- Left: scanner form + result -->
+    <div>
+
+      <!-- Entry form -->
+      <div class="sc-card">
+        <div class="sc-card-head">
+          <span>📷</span>
+          <h3>Enter Booking Reference</h3>
+        </div>
+        <div class="sc-card-body">
+          <form method="post">
+            {% csrf_token %}
+            <label class="sc-form-label">Booking Reference (e.g. BK-0012 or 12)</label>
+            <input
+              type="text"
+              name="booking_ref"
+              placeholder="BK-0012"
+              autofocus
+              autocomplete="off"
+              class="sc-input"
+            >
+            <button type="submit" class="sc-btn-gold">Verify Ticket →</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Result card -->
+      {% if result %}
+      <div class="sc-card">
+        <div class="sc-card-head">
+          {% if result.status == 'valid' %}
+            <span>✅</span><h3 class="valid">Valid — Board Passenger</h3>
+          {% elif result.status == 'fraud' %}
+            <span>🚨</span><h3 class="fraud">Fraud Detected</h3>
+          {% else %}
+            <span>❌</span><h3 class="invalid">Not Found</h3>
+          {% endif %}
+        </div>
+        <div class="sc-card-body">
+
+          {% if result.status == 'valid' %}
+          <div class="sc-result-grid">
+            <div class="sc-result-cell valid-cell">
+              <div class="sc-result-cell-label">Passenger</div>
+              <div class="sc-result-cell-value">{{ result.booking.passenger.get_full_name }}</div>
+            </div>
+            <div class="sc-result-cell valid-cell">
+              <div class="sc-result-cell-label">Seat</div>
+              <div class="sc-result-cell-value mono">{% if result.booking.seat %}{{ result.booking.seat.seat_number }}{% else %}Unassigned{% endif %}</div>
+            </div>
+            <div class="sc-result-cell valid-cell">
+              <div class="sc-result-cell-label">Booking Ref</div>
+              <div class="sc-result-cell-value mono">{{ result.booking.booking_ref }}</div>
+            </div>
+            <div class="sc-result-cell valid-cell">
+              <div class="sc-result-cell-label">Route</div>
+              <div class="sc-result-cell-value">{{ result.booking.trip.route }}</div>
+            </div>
+          </div>
+
+          {% elif result.status == 'fraud' %}
+          <div class="sc-alert">
+            <div class="sc-alert-icon">🚨</div>
+            <div>{{ result.reason }}</div>
+          </div>
+
+          {% else %}
+          <div class="sc-alert">
+            <div class="sc-alert-icon">❌</div>
+            <div>Booking "{{ result.booking_ref }}" not found.</div>
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- Right: AI panel + nav -->
+    <div>
+      <div class="sc-ai-panel">
+        <div class="sc-ai-title">🤖 AI Fraud Detection Active</div>
+        <p class="sc-ai-text">
+          Checks every scan for: duplicate QR use · expired tickets ·
+          velocity attacks · status mismatches. Powered by Isolation Forest model.
+        </p>
+      </div>
+
+      <a href="{% url 'conductor:fraud' %}" class="sc-btn-outline">
+        🚨 Fraud Alerts
+      </a>
+      <a href="{% url 'conductor:manifest' %}" class="sc-btn-outline">
+        👥 Passenger Manifest
+      </a>
+    </div>
+
+  </div><!-- /sc-cols -->
+
+</div>
+{% endblock %}

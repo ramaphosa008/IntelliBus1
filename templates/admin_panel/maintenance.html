@@ -1,0 +1,377 @@
+{% extends 'base2.html' %}
+{% block title %}Predictive Maintenance{% endblock %}
+{% block topbar_title %}AI Predictive Maintenance{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --pm-ink: #1A1A2E;
+    --pm-slate: #5A6478;
+    --pm-mist: #F7F8FA;
+    --pm-border: rgba(0,0,0,0.08);
+    --pm-gold: #C9952A;
+    --pm-gold-bg: #FEF3DC;
+    --pm-green: #1A8C5B;
+    --pm-green-bg: #E8F5EE;
+    --pm-red: #C0392B;
+    --pm-red-bg: #FDECEA;
+    --pm-blue: #1A5FAB;
+    --pm-blue-bg: #E8F0FB;
+    --pm-teal: #0891B2;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .pm-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--pm-ink);
+  }
+
+  .pm-breadcrumb {
+    font-size: 12px;
+    color: var(--pm-slate);
+    margin-bottom: 6px;
+  }
+  .pm-breadcrumb a { color: var(--pm-slate); text-decoration: none; }
+  .pm-breadcrumb a:hover { color: var(--pm-ink); }
+
+  .pm-header { margin-bottom: 22px; }
+  .pm-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 0 0 4px;
+  }
+  .pm-header p { font-size: 13.5px; color: var(--pm-slate); margin: 0; }
+
+  /* AI panel */
+  .pm-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .pm-ai-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .pm-ai-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #C9952A;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .pm-ai-text {
+    font-size: 13.5px;
+    color: rgba(255,255,255,0.82);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* Card */
+  .pm-card {
+    background: #fff;
+    border: 1px solid var(--pm-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .pm-card:last-child { margin-bottom: 0; }
+  .pm-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--pm-border);
+    background: var(--pm-mist);
+  }
+  .pm-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .pm-card-body { padding: 20px; }
+
+  /* Table */
+  .pm-table-wrap { overflow-x: auto; }
+  .pm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .pm-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--pm-slate);
+    background: var(--pm-mist);
+    border-bottom: 1px solid var(--pm-border);
+    white-space: nowrap;
+  }
+  .pm-table tbody tr {
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    transition: background 0.12s;
+  }
+  .pm-table tbody tr:last-child { border-bottom: none; }
+  .pm-table tbody tr:hover { background: #FAFBFC; }
+  .pm-table td { padding: 12px 16px; vertical-align: middle; }
+
+  /* High-risk row highlight */
+  .pm-table tbody tr.row-high { background: rgba(192,57,43,0.03); }
+  .pm-table tbody tr.row-high:hover { background: rgba(192,57,43,0.06); }
+
+  .mono {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12.5px;
+  }
+  .plate {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .route-text { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .route-arrow { color: var(--pm-slate); margin: 0 2px; }
+  .sensor-val { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12px; }
+  .no-data { color: var(--pm-slate); font-size: 12px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .tag-green { background: var(--pm-green-bg); color: var(--pm-green); }
+  .tag-gold  { background: var(--pm-gold-bg);  color: var(--pm-gold); }
+  .tag-red   { background: var(--pm-red-bg);   color: var(--pm-red); }
+  .tag-blue  { background: var(--pm-blue-bg);  color: var(--pm-blue); }
+
+  /* Health bar */
+  .health-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .health-bar-track {
+    width: 64px;
+    height: 6px;
+    background: rgba(0,0,0,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .health-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.3s;
+  }
+  .health-bar-fill.good   { background: var(--pm-green); }
+  .health-bar-fill.medium { background: var(--pm-gold); }
+  .health-bar-fill.poor   { background: var(--pm-red); }
+  .health-pct {
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 34px;
+  }
+  .health-pct.good   { color: var(--pm-green); }
+  .health-pct.medium { color: var(--pm-gold); }
+  .health-pct.poor   { color: var(--pm-red); }
+
+  /* IoT section */
+  .iot-text {
+    font-size: 13px;
+    color: var(--pm-slate);
+    line-height: 1.75;
+    margin: 0 0 14px;
+  }
+  code {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    background: var(--pm-mist);
+    border: 1px solid var(--pm-border);
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: var(--pm-teal);
+  }
+  .iot-json {
+    background: #1A1A2E;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+  }
+  .iot-json pre {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12.5px;
+    color: rgba(255,255,255,0.85);
+    margin: 0;
+    line-height: 1.7;
+  }
+  .iot-json .json-key   { color: #79C0FF; }
+  .iot-json .json-num   { color: #FFA657; }
+  .iot-json .json-brace { color: rgba(255,255,255,0.5); }
+
+  /* Empty state */
+  .pm-empty {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--pm-slate);
+    font-size: 13.5px;
+  }
+</style>
+
+<div class="pm-wrap">
+
+  <!-- Header -->
+  <div class="pm-header">
+    <div class="pm-breadcrumb">
+      <a href="{% url 'admin_panel:dashboard' %}">Dashboard</a> › Predictive Maintenance
+    </div>
+    <h1>Predictive Maintenance</h1>
+    <p>Feature #8 · Random Forest on IoT sensor data · 5–7 day failure prediction</p>
+  </div>
+
+  <!-- AI panel -->
+  <div class="pm-ai-panel">
+    <div class="pm-ai-icon">🤖</div>
+    <div>
+      <div class="pm-ai-title">Random Forest Failure Predictor</div>
+      <p class="pm-ai-text">
+        Analyses engine temp, brake wear, tyre pressure, and mileage from IoT sensors.
+        Predicts mechanical failures 5–7 days ahead. Buses with risk score above 0.7 are automatically flagged for service.
+      </p>
+    </div>
+  </div>
+
+  <!-- Fleet health table -->
+  <div class="pm-card">
+    <div class="pm-card-head">
+      <span>🔧</span>
+      <h3>Fleet Health Monitor</h3>
+    </div>
+    <div class="pm-table-wrap">
+      <table class="pm-table">
+        <thead>
+          <tr>
+            <th>Bus</th>
+            <th>Route</th>
+            <th>AI Risk</th>
+            <th>Health</th>
+            <th>Engine Temp</th>
+            <th>Brake Wear</th>
+            <th>Mileage</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bus in buses %}
+          <tr{% if bus.maintenance_risk_score and bus.maintenance_risk_score >= 0.7 %} class="row-high"{% endif %}>
+            <td><span class="plate">{{ bus.plate_number }}</span></td>
+            <td>
+              {% if bus.route %}
+                <span class="route-text">
+                  {{ bus.route.origin }}<span class="route-arrow">→</span>{{ bus.route.destination }}
+                </span>
+              {% else %}
+                <span class="no-data">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if bus.maintenance_risk_score %}
+                {% if bus.maintenance_risk_score >= 0.7 %}
+                  <span class="tag tag-red">🚨 {{ bus.maintenance_risk_score|floatformat:2 }}</span>
+                {% elif bus.maintenance_risk_score >= 0.4 %}
+                  <span class="tag tag-gold">⚠ {{ bus.maintenance_risk_score|floatformat:2 }}</span>
+                {% else %}
+                  <span class="tag tag-green">✓ {{ bus.maintenance_risk_score|floatformat:2 }}</span>
+                {% endif %}
+              {% else %}
+                <span class="no-data">No data</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="health-wrap">
+                <div class="health-bar-track">
+                  <div class="health-bar-fill {% if bus.health_percent >= 70 %}good{% elif bus.health_percent >= 40 %}medium{% else %}poor{% endif %}"
+                       style="width:{{ bus.health_percent }}%"></div>
+                </div>
+                <span class="health-pct {% if bus.health_percent >= 70 %}good{% elif bus.health_percent >= 40 %}medium{% else %}poor{% endif %}">
+                  {{ bus.health_percent }}%
+                </span>
+              </div>
+            </td>
+            <td>
+              {% if bus.engine_temp %}
+                <span class="sensor-val">{{ bus.engine_temp|floatformat:0 }}°C</span>
+              {% else %}
+                <span class="no-data">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if bus.brake_wear %}
+                <span class="sensor-val">{{ bus.brake_wear|floatformat:0 }}%</span>
+              {% else %}
+                <span class="no-data">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if bus.mileage_km %}
+                <span class="sensor-val">{{ bus.mileage_km|floatformat:0 }} km</span>
+              {% else %}
+                <span class="no-data">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if bus.status == 'active' %}
+                <span class="tag tag-green">Active</span>
+              {% elif bus.status == 'maintenance' %}
+                <span class="tag tag-gold">In Service</span>
+              {% else %}
+                <span class="tag tag-red">Retired</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8">
+              <div class="pm-empty">No buses in fleet.</div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- IoT integration -->
+  <div class="pm-card">
+    <div class="pm-card-head">
+      <span>📡</span>
+      <h3>IoT Integration</h3>
+    </div>
+    <div class="pm-card-body">
+      <p class="iot-text">
+        Connect your IoT sensors by sending <code>POST</code> requests to
+        <code>/api/buses/{id}/sensor-update/</code> with the following JSON payload.
+        The Random Forest model will automatically recalculate <code>maintenance_risk_score</code>
+        and trigger maintenance alerts when risk exceeds <code>0.7</code>.
+      </p>
+      <div class="iot-json">
+        <pre><span class="json-brace">{</span>
+  <span class="json-key">"engine_temp"</span>:    <span class="json-num">94</span>,
+  <span class="json-key">"brake_wear"</span>:     <span class="json-num">72</span>,
+  <span class="json-key">"tyre_pressure"</span>: <span class="json-num">30</span>,
+  <span class="json-key">"mileage_km"</span>:    <span class="json-num">45200</span>
+<span class="json-brace">}</span></pre>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

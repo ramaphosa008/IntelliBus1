@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block topbar_title %}Passenger Home{% endblock %}
+
+{% block content %}
+<style>
+  .home-wrap { padding: 32px; min-height: 100vh; }
+
+  /* ── Header ── */
+  .home-header { margin-bottom: 28px; }
+  .home-breadcrumb {
+    font-family: 'Fira Code', monospace;
+    font-size: 10.5px; color: var(--slate);
+    letter-spacing: .8px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .home-breadcrumb span { color: var(--gold); font-weight: 600; }
+  .home-greeting {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px; font-weight: 800;
+    color: var(--ink); letter-spacing: -.5px;
+  }
+  .home-sub { font-size: 13.5px; color: var(--slate); margin-top: 5px; }
+
+  /* ── Search Banner ── */
+  .search-banner {
+    background: linear-gradient(135deg, var(--ink) 0%, #251C0D 100%);
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 26px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(212,146,10,.15);
+    box-shadow: 0 16px 48px rgba(26,18,8,.18);
+  }
+  .search-banner::before {
+    content: '';
+    position: absolute; top: -70px; right: -70px;
+    width: 260px; height: 260px;
+    background: radial-gradient(circle, rgba(212,146,10,.18), transparent 65%);
+    pointer-events: none;
+  }
+  .search-banner::after {
+    content: '';
+    position: absolute; bottom: -40px; left: -30px;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(29,184,122,.1), transparent 65%);
+    pointer-events: none;
+  }
+  .sb-inner { position: relative; z-index: 1; }
+  .ai-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 10.5px; font-weight: 600;
+    background: linear-gradient(135deg, rgba(212,146,10,.15), rgba(240,188,74,.08));
+    color: var(--gold2);
+    border: 1px solid rgba(212,146,10,.25);
+    font-family: 'Fira Code', monospace;
+    letter-spacing: .5px;
+    margin-bottom: 14px;
+  }
+  .sb-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 21px; font-weight: 700;
+    color: #fff; margin-bottom: 6px;
+  }
+  .sb-desc { color: rgba(255,255,255,.52); font-size: 13px; margin-bottom: 22px; }
+
+  .sb-form { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .sb-field { flex: 1; min-width: 130px; }
+  .sb-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 9px; font-weight: 700;
+    color: rgba(255,255,255,.38);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    display: block; margin-bottom: 7px;
+  }
+  .sb-form select,
+  .sb-form input[type="date"] {
+    background: rgba(255,255,255,.07);
+    border: 1.5px solid rgba(255,255,255,.1);
+    color: #fff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    width: 100%;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13.5px;
+    outline: none;
+    transition: all .18s;
+    -webkit-appearance: none;
+  }
+  .sb-form select:focus,
+  .sb-form input[type="date"]:focus {
+    border-color: rgba(212,146,10,.5);
+    background: rgba(255,255,255,.1);
+    box-shadow: 0 0 0 3px rgba(212,146,10,.12);
+  }
+  .sb-form select option { background: #1A1208; color: #fff; }
+
+  /* ── Layout grid ── */
+  .home-grid {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  /* ── Card base ── */
+  .card {
+    background: var(--surface);
+    border-radius: 18px;
+    border: 1.5px solid var(--mist);
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(26,18,8,.06);
+    margin-bottom: 16px;
+  }
+  .card-header {
+    padding: 15px 20px;
+    border-bottom: 1.5px solid var(--mist);
+    display: flex; align-items: center; gap: 9px;
+    background: linear-gradient(180deg, #fff, rgba(247,245,240,.5));
+  }
+  .card-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700; font-size: 14.5px; color: var(--ink);
+  }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 9.5px; font-weight: 700;
+    color: var(--slate); letter-spacing: 1.2px;
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--mist);
+    background: var(--bg);
+    font-family: 'Fira Code', monospace;
+  }
+  tbody td {
+    padding: 13px 16px; font-size: 13.5px;
+    border-bottom: 1px solid var(--mist);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(212,146,10,.025); }
+
+  /* ── Tags ── */
+  .tag { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:10.5px;font-weight:600;font-family:'Fira Code',monospace }
+  .tag-green  { background:rgba(29,184,122,.12);color:#0A9E63 }
+  .tag-blue   { background:rgba(37,99,235,.1);color:#2563EB }
+  .tag-gold   { background:rgba(212,146,10,.14);color:#A06C00 }
+  .tag-red    { background:rgba(224,80,80,.1);color:var(--coral) }
+
+  /* ── Buttons ── */
+  .btn { display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s;border:none;font-family:'Outfit',sans-serif;text-decoration:none }
+  .btn-sm { padding:6px 13px;font-size:11.5px;border-radius:7px }
+  .btn-gold { background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ink) }
+  .btn-gold:hover { transform:translateY(-1px);box-shadow:0 5px 18px rgba(212,146,10,.4) }
+  .btn-outline { background:transparent;border:1.5px solid var(--mist);color:var(--ink) }
+  .btn-outline:hover { border-color:var(--gold);color:var(--gold) }
+
+  /* ── AI panel ── */
+  .ai-panel {
+    background: linear-gradient(145deg, var(--ink), #251C0D);
+    border-radius: 18px; padding: 20px;
+    color: #fff; position: relative; overflow: hidden;
+    border: 1px solid rgba(212,146,10,.15);
+    box-shadow: 0 8px 32px rgba(26,18,8,.2);
+    margin-bottom: 16px;
+  }
+  .ai-panel::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(212,146,10,.18), transparent 65%);
+    pointer-events: none;
+  }
+  .aip-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 9.5px; font-weight: 600;
+    color: var(--gold2); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 7px;
+    position: relative; z-index: 1;
+  }
+  .aip-label::before { content:''; width:18px; height:1px; background:var(--gold2); opacity:.5; }
+  .aip-features {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    position: relative; z-index: 1;
+  }
+  .aip-chip {
+    font-family: 'Fira Code', monospace;
+    font-size: 9.5px; font-weight: 500;
+    padding: 4px 9px; border-radius: 6px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.1);
+    color: rgba(255,255,255,.6);
+    transition: all .18s;
+  }
+  .aip-chip:hover { background: rgba(212,146,10,.15); border-color: rgba(212,146,10,.3); color: var(--gold2); }
+
+  /* ── Routes table mono ── */
+  .mono { font-family: 'Fira Code', monospace; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; text-align: center;
+    padding: 40px 24px;
+  }
+  .empty-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(212,146,10,.12), rgba(212,146,10,.04));
+    border: 1px solid rgba(212,146,10,.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-bottom: 14px;
+  }
+  .empty-state p { font-size: 13.5px; color: var(--slate); margin-bottom: 16px; }
+
+  /* ── Animations ── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .search-banner { animation: fadeUp .35s ease both; }
+  .home-grid > *:nth-child(1) { animation: fadeUp .35s ease .08s both; }
+  .home-grid > *:nth-child(2) { animation: fadeUp .35s ease .16s both; }
+</style>
+
+<div class="home-wrap">
+
+  <!-- Header -->
+  <div class="home-header">
+    <div class="home-breadcrumb"><span>Passenger</span> › Home</div>
+    <h1 class="home-greeting">Good day, {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="home-sub">Welcome to IntelliBus — Nairobi's AI-powered bus booking.</p>
+  </div>
+
+  <!-- Search Banner -->
+  <div class="search-banner">
+    <div class="sb-inner">
+      <div class="ai-badge">🤖 AI Booking Active</div>
+      <h2 class="sb-title">Book your trip in seconds</h2>
+      <p class="sb-desc">AI suggests the best seat, predicts delays, and handles M-Pesa payment automatically</p>
+      <form method="get" action="{% url 'passenger:search' %}" class="sb-form">
+        <div class="sb-field">
+          <label class="sb-label">From</label>
+          <select name="origin">
+            <option value="">Any origin</option>
+            {% for r in routes %}
+            <option value="{{ r.origin }}">{{ r.origin }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sb-field">
+          <label class="sb-label">To</label>
+          <select name="destination">
+            <option value="">Any destination</option>
+            {% for r in routes %}
+            <option value="{{ r.destination }}">{{ r.destination }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sb-field">
+          <label class="sb-label">Date</label>
+          <input type="date" name="date">
+        </div>
+        <button type="submit" class="btn btn-gold">Find Trips →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="home-grid">
+
+    <!-- Left: Upcoming Bookings -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <span>🗓️</span>
+          <h3>Upcoming Bookings</h3>
+          <a href="{% url 'passenger:bookings' %}" class="btn btn-sm btn-outline" style="margin-left:auto">View All</a>
+        </div>
+
+        {% if upcoming %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Route</th><th>Departure</th><th>Seat</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in upcoming %}
+              <tr>
+                <td><strong>{{ b.trip.route }}</strong></td>
+                <td class="mono" style="font-size:12px">{{ b.trip.departure_time|date:"D d M, H:i" }}</td>
+                <td>
+                  {% if b.seat %}
+                    <span class="tag tag-blue">{{ b.seat.seat_number }}</span>
+                  {% else %}—{% endif %}
+                </td>
+                <td>
+                  {% if b.status == 'confirmed' %}<span class="tag tag-green">✓ Confirmed</span>
+                  {% elif b.status == 'cancelled' %}<span class="tag tag-red">✕ Cancelled</span>
+                  {% else %}<span class="tag tag-gold">{{ b.get_status_display }}</span>{% endif %}
+                </td>
+                <td>
+                  <a href="{% url 'passenger:track' b.trip.id %}" class="btn btn-sm btn-outline">📍 Track</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">🎫</div>
+          <p>No upcoming bookings yet.</p>
+          <a href="{% url 'passenger:search' %}" class="btn btn-gold">Book Your First Trip</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right: AI panel + Routes -->
+    <div>
+
+      <!-- AI Features -->
+      <div class="ai-panel">
+        <div class="aip-label">🤖 10 AI Features Active</div>
+        <div class="aip-features">
+          <span class="aip-chip">Demand Forecast</span>
+          <span class="aip-chip">Dynamic Pricing</span>
+          <span class="aip-chip">Seat Recommender</span>
+          <span class="aip-chip">Delay Prediction</span>
+          <span class="aip-chip">Fraud Detection</span>
+          <span class="aip-chip">Chatbot NLP</span>
+          <span class="aip-chip">Sentiment</span>
+          <span class="aip-chip">Predictive Maint.</span>
+          <span class="aip-chip">Route Optimiser</span>
+          <span class="aip-chip">No-Show Predictor</span>
+        </div>
+      </div>
+
+      <!-- Available Routes -->
+      <div class="card">
+        <div class="card-header"><span>🚌</span><h3>Available Routes</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Route</th><th>Fare</th></tr></thead>
+            <tbody>
+              {% for r in routes %}
+              <tr>
+                <td>{{ r.origin }} → {{ r.destination }}</td>
+                <td><strong class="mono">KES {{ r.base_fare }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

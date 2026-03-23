@@ -1,0 +1,350 @@
+{% extends 'base2.html' %}
+{% block title %}Fleet Manager{% endblock %}
+{% block topbar_title %}Fleet Manager{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --fl-ink: #1A1A2E;
+    --fl-slate: #5A6478;
+    --fl-mist: #F7F8FA;
+    --fl-border: rgba(0,0,0,0.08);
+    --fl-gold: #C9952A;
+    --fl-gold-bg: #FEF3DC;
+    --fl-green: #1A8C5B;
+    --fl-green-bg: #E8F5EE;
+    --fl-red: #C0392B;
+    --fl-red-bg: #FDECEA;
+    --fl-blue: #1A5FAB;
+    --fl-blue-bg: #E8F0FB;
+    --fl-teal: #0891B2;
+    --fl-teal-bg: #E0F6FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .fl-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--fl-ink);
+  }
+
+  .fl-breadcrumb {
+    font-size: 12px;
+    color: var(--fl-slate);
+    margin-bottom: 6px;
+  }
+  .fl-breadcrumb a { color: var(--fl-slate); text-decoration: none; }
+  .fl-breadcrumb a:hover { color: var(--fl-ink); }
+
+  .fl-header {
+    margin-bottom: 24px;
+  }
+  .fl-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 0 0 4px;
+  }
+  .fl-header p {
+    font-size: 13.5px;
+    color: var(--fl-slate);
+    margin: 0;
+  }
+
+  /* Stats */
+  .fl-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .fl-stat {
+    background: #fff;
+    border: 1px solid var(--fl-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .fl-stat::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent, var(--fl-teal));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .fl-stat-icon { font-size: 20px; margin-bottom: 10px; }
+  .fl-stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--fl-slate);
+    margin-bottom: 4px;
+  }
+  .fl-stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  /* Card */
+  .fl-card {
+    background: #fff;
+    border: 1px solid var(--fl-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .fl-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--fl-border);
+    background: var(--fl-mist);
+  }
+  .fl-card-head h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .ml-auto { margin-left: auto; }
+
+  /* Add bus button */
+  .fl-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: var(--fl-gold);
+    color: #fff;
+    border: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .fl-btn-gold:hover { opacity: 0.88; }
+
+  .fl-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 7px;
+    background: #fff;
+    color: var(--fl-ink);
+    border: 1px solid var(--fl-border);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .fl-btn-outline:hover {
+    background: var(--fl-mist);
+    border-color: rgba(0,0,0,0.15);
+  }
+
+  /* Table */
+  .fl-table-wrap { overflow-x: auto; }
+  .fl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .fl-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--fl-slate);
+    background: var(--fl-mist);
+    border-bottom: 1px solid var(--fl-border);
+    white-space: nowrap;
+  }
+  .fl-table tbody tr {
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    transition: background 0.12s;
+  }
+  .fl-table tbody tr:last-child { border-bottom: none; }
+  .fl-table tbody tr:hover { background: #FAFBFC; }
+  .fl-table td {
+    padding: 12px 16px;
+    vertical-align: middle;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12.5px;
+  }
+  .plate {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--fl-ink);
+  }
+  .route-text {
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .route-arrow { color: var(--fl-slate); margin: 0 2px; }
+  .unassigned { color: var(--fl-slate); font-size: 12.5px; font-style: italic; }
+  .driver-name { font-size: 13px; }
+  .date-text { font-size: 12.5px; color: var(--fl-slate); }
+  .mileage-text { font-size: 12px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .tag-green { background: var(--fl-green-bg); color: var(--fl-green); }
+  .tag-gold  { background: var(--fl-gold-bg);  color: var(--fl-gold); }
+  .tag-red   { background: var(--fl-red-bg);   color: var(--fl-red); }
+  .tag-blue  { background: var(--fl-blue-bg);  color: var(--fl-blue); }
+
+  /* Empty state */
+  .fl-empty {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--fl-slate);
+    font-size: 13.5px;
+  }
+  .fl-empty-icon { font-size: 32px; margin-bottom: 10px; }
+</style>
+
+<div class="fl-wrap">
+
+  <!-- Header -->
+  <div class="fl-header">
+    <div class="fl-breadcrumb">
+      <a href="{% url 'admin_panel:dashboard' %}">Dashboard</a> › Fleet Manager
+    </div>
+    <h1>Fleet Manager</h1>
+    <p>Full bus inventory, assignments, and status</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="fl-stats">
+    <div class="fl-stat" style="--accent:#0891B2">
+      <div class="fl-stat-icon">🚌</div>
+      <div class="fl-stat-label">Total Buses</div>
+      <div class="fl-stat-value">{{ buses|length }}</div>
+    </div>
+    <div class="fl-stat" style="--accent:#1A8C5B">
+      <div class="fl-stat-icon">✅</div>
+      <div class="fl-stat-label">Active</div>
+      <div class="fl-stat-value">{% for b in buses %}{% if b.status == 'active' %}1{% endif %}{% endfor %}</div>
+    </div>
+    <div class="fl-stat" style="--accent:#C9952A">
+      <div class="fl-stat-icon">🔧</div>
+      <div class="fl-stat-label">In Maintenance</div>
+      <div class="fl-stat-value">{% for b in buses %}{% if b.status == 'maintenance' %}1{% endif %}{% endfor %}</div>
+    </div>
+    <div class="fl-stat" style="--accent:#C0392B">
+      <div class="fl-stat-icon">⚠️</div>
+      <div class="fl-stat-label">High Risk (AI)</div>
+      <div class="fl-stat-value">{% for b in buses %}{% if b.maintenance_risk_score and b.maintenance_risk_score >= 0.7 %}1{% endif %}{% endfor %}</div>
+    </div>
+  </div>
+
+  <!-- Fleet table -->
+  <div class="fl-card">
+    <div class="fl-card-head">
+      <span>🚌</span>
+      <h3>All Buses</h3>
+      <a href="/admin/bookings/bus/add/" class="fl-btn-gold ml-auto">+ Add Bus</a>
+    </div>
+    <div class="fl-table-wrap">
+      <table class="fl-table">
+        <thead>
+          <tr>
+            <th>Plate</th>
+            <th>Route</th>
+            <th>Driver</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th>AI Risk</th>
+            <th>Last Service</th>
+            <th>Mileage</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bus in buses %}
+          <tr>
+            <td><span class="plate">{{ bus.plate_number }}</span></td>
+            <td>
+              {% if bus.route %}
+                <span class="route-text">
+                  {{ bus.route.origin }}<span class="route-arrow">→</span>{{ bus.route.destination }}
+                </span>
+              {% else %}
+                <span class="unassigned">Unassigned</span>
+              {% endif %}
+            </td>
+            <td><span class="driver-name">{{ bus.driver.get_full_name|default:"—" }}</span></td>
+            <td><span class="mono">{{ bus.capacity }}</span></td>
+            <td>
+              {% if bus.status == 'active' %}
+                <span class="tag tag-green">Active</span>
+              {% elif bus.status == 'maintenance' %}
+                <span class="tag tag-gold">Maintenance</span>
+              {% else %}
+                <span class="tag tag-red">Retired</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if bus.maintenance_risk_score %}
+                {% if bus.maintenance_risk_score >= 0.7 %}
+                  <span class="tag tag-red">🚨 High</span>
+                {% elif bus.maintenance_risk_score >= 0.4 %}
+                  <span class="tag tag-gold">⚠ Med</span>
+                {% else %}
+                  <span class="tag tag-green">✓ Low</span>
+                {% endif %}
+              {% else %}
+                <span class="date-text">—</span>
+              {% endif %}
+            </td>
+            <td><span class="date-text">{{ bus.last_service|date:"d M Y"|default:"—" }}</span></td>
+            <td><span class="mono mileage-text">{{ bus.mileage_km|floatformat:0|default:"—" }}</span></td>
+            <td>
+              <a href="/admin/bookings/bus/{{ bus.id }}/change/" class="fl-btn-outline">Edit</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9">
+              <div class="fl-empty">
+                <div class="fl-empty-icon">🚌</div>
+                No buses in fleet. Add buses via Django Admin.
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

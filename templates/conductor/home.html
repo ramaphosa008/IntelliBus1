@@ -1,0 +1,296 @@
+{% extends 'base3.html' %}
+{% block title %}Conductor Dashboard{% endblock %}
+{% block topbar_title %}Conductor Dashboard{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --cd-ink: #1A1A2E;
+    --cd-slate: #5A6478;
+    --cd-mist: #F7F8FA;
+    --cd-border: rgba(0,0,0,0.08);
+    --cd-gold: #C9952A;
+    --cd-gold-bg: #FEF3DC;
+    --cd-green: #1A8C5B;
+    --cd-green-bg: #E8F5EE;
+    --cd-red: #C0392B;
+    --cd-red-bg: #FDECEA;
+    --cd-blue: #1A5FAB;
+    --cd-blue-bg: #E8F0FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .cd-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--cd-ink);
+  }
+
+  /* Header */
+  .cd-breadcrumb { font-size: 12px; color: var(--cd-slate); margin-bottom: 6px; }
+  .cd-header { margin-bottom: 24px; }
+  .cd-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .cd-header p { font-size: 13.5px; color: var(--cd-slate); margin: 0; }
+
+  /* Stat pills row */
+  .cd-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .cd-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--cd-mist);
+    border: 1px solid var(--cd-border);
+    color: var(--cd-ink);
+  }
+  .cd-meta-pill .pill-icon { font-size: 14px; }
+
+  /* Card */
+  .cd-card {
+    background: #fff;
+    border: 1px solid var(--cd-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .cd-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--cd-border);
+    background: var(--cd-mist);
+  }
+  .cd-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+
+  /* Table */
+  .cd-table-wrap { overflow-x: auto; }
+  .cd-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .cd-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--cd-slate);
+    background: var(--cd-mist);
+    border-bottom: 1px solid var(--cd-border);
+    white-space: nowrap;
+  }
+  .cd-table tbody tr {
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    transition: background 0.12s;
+  }
+  .cd-table tbody tr:last-child { border-bottom: none; }
+  .cd-table tbody tr:hover { background: #FAFBFC; }
+  .cd-table td { padding: 13px 16px; vertical-align: middle; }
+
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+  .route-name { font-weight: 700; font-size: 13.5px; }
+
+  /* Occupancy bar */
+  .occ-wrap { display: flex; align-items: center; gap: 8px; }
+  .occ-track {
+    width: 52px; height: 5px;
+    background: rgba(0,0,0,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .occ-fill { height: 100%; border-radius: 99px; }
+  .occ-label { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .tag-green  { background: var(--cd-green-bg); color: var(--cd-green); }
+  .tag-gold   { background: var(--cd-gold-bg);  color: var(--cd-gold); }
+  .tag-blue   { background: var(--cd-blue-bg);  color: var(--cd-blue); }
+
+  /* Manifest button */
+  .cd-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 7px;
+    background: #fff;
+    color: var(--cd-ink);
+    border: 1px solid var(--cd-border);
+    text-decoration: none;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .cd-btn-outline:hover { background: var(--cd-mist); border-color: rgba(0,0,0,0.15); }
+
+  /* Empty state */
+  .cd-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--cd-slate);
+  }
+  .cd-empty-icon { font-size: 32px; margin-bottom: 10px; }
+  .cd-empty-text { font-size: 14px; }
+
+  /* Action buttons row */
+  .cd-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .cd-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: var(--cd-gold);
+    color: #fff;
+    border: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .cd-btn-gold:hover { opacity: 0.88; }
+
+  .cd-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--cd-ink);
+    border: 1px solid var(--cd-border);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cd-btn-secondary:hover { background: var(--cd-mist); border-color: rgba(0,0,0,0.15); }
+</style>
+
+<div class="cd-wrap">
+
+  <!-- Header -->
+  <div class="cd-header">
+    <div class="cd-breadcrumb"><span>Conductor</span> › Dashboard</div>
+    <h1>Today's Trips</h1>
+    <div class="cd-meta">
+      <span class="cd-meta-pill">
+        <span class="pill-icon">👤</span>
+        {{ user.get_full_name }}
+      </span>
+      <span class="cd-meta-pill">
+        <span class="pill-icon">🗓️</span>
+        {{ today_trips|length }} trip{{ today_trips|length|pluralize }} today
+      </span>
+    </div>
+  </div>
+
+  <!-- Schedule card -->
+  <div class="cd-card">
+    <div class="cd-card-head">
+      <span>🗓️</span>
+      <h3>Today's Schedule</h3>
+    </div>
+    <div class="cd-table-wrap">
+      <table class="cd-table">
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>Departure</th>
+            <th>Bus</th>
+            <th>Booked</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for trip in today_trips %}
+          <tr>
+            <td><span class="route-name">{{ trip.route }}</span></td>
+            <td><span class="mono">{{ trip.departure_time|time:"H:i" }}</span></td>
+            <td><span class="mono">{{ trip.bus.plate_number }}</span></td>
+            <td>
+              {% with pct=trip.booked_seats|floatformat:0 %}
+              <div class="occ-wrap">
+                <div class="occ-track">
+                  <div class="occ-fill"
+                    style="width:{% widthratio trip.booked_seats trip.bus.capacity 100 %}%;
+                           background:{% if trip.booked_seats == trip.bus.capacity %}var(--cd-red)
+                                      {% elif trip.booked_seats > trip.bus.capacity|add:'-10' %}var(--cd-gold)
+                                      {% else %}var(--cd-green){% endif %}">
+                  </div>
+                </div>
+                <span class="occ-label">{{ trip.booked_seats }}/{{ trip.bus.capacity }}</span>
+              </div>
+              {% endwith %}
+            </td>
+            <td>
+              {% if trip.status == 'en_route' %}
+                <span class="tag tag-green">En Route</span>
+              {% elif trip.status == 'boarding' %}
+                <span class="tag tag-gold">Boarding</span>
+              {% elif trip.status == 'completed' %}
+                <span class="tag tag-blue">Done</span>
+              {% else %}
+                <span class="tag tag-blue">Scheduled</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'conductor:manifest' %}?trip={{ trip.id }}" class="cd-btn-outline">
+                Manifest →
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="cd-empty">
+                <div class="cd-empty-icon">🗓️</div>
+                <div class="cd-empty-text">No trips today.</div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="cd-actions">
+    <a href="{% url 'conductor:scan' %}" class="cd-btn-gold">
+      📷 Scan QR Tickets →
+    </a>
+    <a href="{% url 'conductor:fraud' %}" class="cd-btn-secondary">
+      🚨 Fraud Alerts
+    </a>
+  </div>
+
+</div>
+{% endblock %}

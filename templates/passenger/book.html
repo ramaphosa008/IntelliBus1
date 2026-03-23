@@ -1,0 +1,564 @@
+{% extends 'base.html' %}
+{% block title %}Book Trip{% endblock %}
+{% block topbar_title %}Book a Seat{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --bk-ink: #1A1A2E;
+    --bk-slate: #5A6478;
+    --bk-mist: #F7F8FA;
+    --bk-border: rgba(0,0,0,0.08);
+    --bk-gold: #C9952A;
+    --bk-gold-bg: #FEF3DC;
+    --bk-green: #1A8C5B;
+    --bk-green-bg: #E8F5EE;
+    --bk-red: #C0392B;
+    --bk-red-bg: #FDECEA;
+    --bk-blue: #1A5FAB;
+    --bk-blue-bg: #E8F0FB;
+    --bk-teal: #0891B2;
+    --bk-teal-bg: #E0F6FB;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .bk-wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--bk-ink);
+  }
+
+  .bk-breadcrumb { font-size: 12px; color: var(--bk-slate); margin-bottom: 6px; }
+  .bk-breadcrumb a { color: var(--bk-slate); text-decoration: none; }
+  .bk-breadcrumb a:hover { color: var(--bk-ink); }
+
+  .bk-header { margin-bottom: 24px; }
+  .bk-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .bk-header p { font-size: 13.5px; color: var(--bk-slate); margin: 0; }
+
+  /* Layout */
+  .bk-cols {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .bk-cols { grid-template-columns: 1fr; } }
+
+  /* Card */
+  .bk-card {
+    background: #fff;
+    border: 1px solid var(--bk-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .bk-card:last-child { margin-bottom: 0; }
+  .bk-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--bk-border);
+    background: var(--bk-mist);
+  }
+  .bk-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .bk-card-body { padding: 20px; }
+
+  /* Seat legend */
+  .seat-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--bk-slate);
+    font-weight: 500;
+  }
+  .legend-swatch {
+    width: 18px;
+    height: 15px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .legend-swatch.available { background: var(--bk-mist); border: 1px solid rgba(100,116,139,.2); }
+  .legend-swatch.booked    { background: rgba(192,57,43,.15); }
+  .legend-swatch.selected  { background: var(--bk-blue); }
+  .legend-swatch.ai-pick   { background: rgba(8,145,178,.15); border: 1.5px solid var(--bk-teal); }
+
+  /* Seat grid label */
+  .seat-direction {
+    text-align: center;
+    font-size: 11px;
+    color: var(--bk-slate);
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* Seat grid — inherited from base, just ensure it exists */
+  .seat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .seat {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+    border: 1.5px solid transparent;
+  }
+  .seat-free {
+    background: var(--bk-mist);
+    border-color: rgba(100,116,139,.2);
+    color: var(--bk-ink);
+  }
+  .seat-free:hover {
+    background: var(--bk-blue-bg);
+    border-color: var(--bk-blue);
+    color: var(--bk-blue);
+  }
+  .seat-booked {
+    background: rgba(192,57,43,.1);
+    border-color: rgba(192,57,43,.2);
+    color: var(--bk-red);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  .seat-ai {
+    background: rgba(8,145,178,.12);
+    border-color: var(--bk-teal);
+    color: var(--bk-teal);
+  }
+  .seat-ai:hover {
+    background: rgba(8,145,178,.22);
+  }
+  .seat-selected {
+    background: var(--bk-blue);
+    border-color: var(--bk-blue);
+    color: #fff;
+    transform: scale(1.06);
+    box-shadow: 0 2px 8px rgba(26,95,171,.3);
+  }
+
+  /* Selected seat info */
+  .seat-info-bar {
+    text-align: center;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--bk-mist);
+    border: 1px solid var(--bk-border);
+    font-size: 13px;
+    color: var(--bk-slate);
+  }
+  .seat-info-bar.active {
+    background: var(--bk-green-bg);
+    border-color: rgba(26,140,91,.2);
+    color: var(--bk-green);
+    font-weight: 600;
+  }
+
+  /* Fare summary */
+  .fare-summary {
+    background: var(--bk-mist);
+    border: 1px solid var(--bk-border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .fare-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .fare-row:last-child { margin-bottom: 0; }
+  .fare-row-label { color: var(--bk-slate); }
+  .fare-row-val { font-weight: 700; }
+  .fare-divider {
+    border: none;
+    border-top: 1px solid var(--bk-border);
+    margin: 10px 0;
+  }
+  .fare-total-label { font-weight: 800; font-size: 14px; }
+  .fare-total-val { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; color: var(--bk-ink); }
+
+  /* Phone input */
+  .bk-form-group { margin-bottom: 16px; }
+  .bk-form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--bk-slate);
+    margin-bottom: 6px;
+  }
+  .bk-form-group input {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    border: 1px solid var(--bk-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--bk-ink);
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+  .bk-form-group input:focus { border-color: var(--bk-gold); }
+
+  /* Pay button */
+  .bk-btn-pay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 13px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 10px;
+    background: var(--bk-gold);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    box-sizing: border-box;
+  }
+  .bk-btn-pay:hover:not(:disabled) { opacity: 0.88; }
+  .bk-btn-pay:disabled {
+    background: var(--bk-mist);
+    color: var(--bk-slate);
+    cursor: not-allowed;
+    border: 1px solid var(--bk-border);
+  }
+
+  /* Trip summary rows */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-label { color: var(--bk-slate); }
+  .summary-val { font-weight: 700; }
+
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .tag-blue   { background: var(--bk-blue-bg); color: var(--bk-blue); }
+  .tag-green  { background: var(--bk-green-bg); color: var(--bk-green); }
+
+  /* Delay alert */
+  .bk-delay-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--bk-gold-bg);
+    border: 1px solid rgba(201,149,42,.25);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--bk-gold);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  /* AI panel */
+  .bk-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .bk-ai-title { font-size: 12px; font-weight: 700; color: #C9952A; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 5px; }
+  .bk-ai-text { font-size: 12.5px; color: rgba(255,255,255,0.78); line-height: 1.6; margin: 0; }
+
+  /* Refund policy */
+  .refund-rows { display: flex; flex-direction: column; gap: 6px; }
+  .refund-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+  }
+  .refund-row.r-full   { background: rgba(26,140,91,.05);  border-color: rgba(26,140,91,.15); }
+  .refund-row.r-high   { background: rgba(8,145,178,.05);  border-color: rgba(8,145,178,.15); }
+  .refund-row.r-mid    { background: rgba(201,149,42,.05); border-color: rgba(201,149,42,.15); }
+  .refund-row.r-none   { background: rgba(192,57,43,.05);  border-color: rgba(192,57,43,.15); }
+  .refund-pct {
+    font-size: 17px;
+    font-weight: 800;
+    width: 44px;
+    flex-shrink: 0;
+    letter-spacing: -0.5px;
+  }
+  .refund-row.r-full .refund-pct  { color: var(--bk-green); }
+  .refund-row.r-high .refund-pct  { color: var(--bk-teal); }
+  .refund-row.r-mid  .refund-pct  { color: var(--bk-gold); }
+  .refund-row.r-none .refund-pct  { color: var(--bk-red); }
+  .refund-desc { font-size: 12px; color: var(--bk-slate); }
+</style>
+
+<div class="bk-wrap">
+
+  <!-- Header -->
+  <div class="bk-header">
+    <div class="bk-breadcrumb">
+      <a href="{% url 'passenger:home' %}">Home</a> ›
+      <a href="{% url 'passenger:search' %}">Search</a> › Book
+    </div>
+    <h1>Select Your Seat</h1>
+    <p>{{ trip.route }} · {{ trip.departure_time|date:"D d M Y, H:i" }}</p>
+  </div>
+
+  <form method="post" id="bookingForm">
+   
+    {% csrf_token %}
+    <input type="hidden" name="seat_id" id="selectedSeatId">
+    <input type="hidden" name="phone" id="phoneInput">
+
+    <div class="bk-cols">
+
+      <!-- Left column -->
+      <div>
+
+        <!-- Seat map -->
+        <div class="bk-card">
+          <div class="bk-card-head">
+            <span>💺</span>
+            <h3>Bus {{ trip.bus.plate_number }} — {{ trip.bus.capacity }} Seats</h3>
+          </div>
+          <div class="bk-card-body">
+
+            <!-- Legend -->
+            <div class="seat-legend">
+              <div class="legend-item">
+                <div class="legend-swatch available"></div>Available
+              </div>
+              <div class="legend-item">
+                <div class="legend-swatch booked"></div>Booked
+              </div>
+              <div class="legend-item">
+                <div class="legend-swatch selected"></div>Selected
+              </div>
+              <div class="legend-item">
+                <div class="legend-swatch ai-pick"></div>AI Pick ⭐
+              </div>
+            </div>
+
+            <div class="seat-direction">← Driver / Front ←</div>
+
+            <div class="seat-grid">
+              {% for seat in seats %}
+              <div class="seat {% if seat.is_booked %}seat-booked{% elif seat.is_ai_recommended %}seat-ai{% else %}seat-free{% endif %}"
+                   data-seat-id="{{ seat.id }}"
+                   data-seat-num="{{ seat.seat_number }}"
+                   {% if not seat.is_booked %}onclick="selectSeat(this)"{% endif %}>
+                {{ seat.seat_number }}{% if seat.is_ai_recommended %} ⭐{% endif %}
+              </div>
+              {% endfor %}
+            </div>
+
+            <div id="selectedSeatInfo" class="seat-info-bar">
+              Click a seat to select it
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Payment -->
+       <form method="post">
+
+          {% csrf_token %}
+          
+         <div class="bk-card">
+          <div class="bk-card-head">
+            <span>📱</span>
+            <h3>M-Pesa Payment</h3>
+          </div>
+          <div class="bk-card-body">
+
+            <div class="fare-summary">
+              <div class="fare-row">
+                <span class="fare-row-label">Fare ({{ trip.route }})</span>
+                <span class="fare-row-val">KES {{ trip.fare }}</span>
+              </div>
+              <div class="fare-row">
+                <span class="fare-row-label">Booking fee</span>
+                <span class="fare-row-val">KES 5</span>
+              </div>
+              <hr class="fare-divider">
+              <div class="fare-row">
+                <span class="fare-total-label">Total</span>
+                <span class="fare-total-val">KES {{ trip.fare|add:5 }}</span>
+              </div>
+            </div>
+
+            <div class="bk-form-group">
+              <label for="phoneField">M-Pesa Phone Number</label>
+              <input type="tel" id="phoneField"
+                     value="{{ user.phone|default:'' }}"
+                     placeholder="0712345678"
+                     oninput="document.getElementById('phoneInput').value=this.value">
+            </div>
+
+            <button type="submit" class="bk-btn-pay" id="payBtn" >
+              Pay KES {{ trip.fare|add:5 }} via M-Pesa →
+            </button>
+
+          </div>
+        </div>
+       </form>
+
+      </div><!-- /left col -->
+
+      <!-- Right column -->
+      <div>
+
+        <!-- Trip summary -->
+        <div class="bk-card">
+          <div class="bk-card-head">
+            <span>📋</span>
+            <h3>Trip Summary</h3>
+          </div>
+          <div class="bk-card-body">
+            <div class="summary-row">
+              <span class="summary-label">Route</span>
+              <span class="summary-val">{{ trip.route }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Date</span>
+              <span class="summary-val">{{ trip.departure_time|date:"D d M Y" }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Departure</span>
+              <span class="summary-val mono">{{ trip.departure_time|time:"H:i" }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Bus</span>
+              <span class="tag tag-blue">{{ trip.bus.plate_number }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">Seats left</span>
+              <span class="summary-val">{{ trip.available_seats }}</span>
+            </div>
+            {% if trip.predicted_delay_minutes > 0 %}
+            <div class="bk-delay-alert">
+              ⚠️ AI predicts +{{ trip.predicted_delay_minutes }} min delay today
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- AI panel -->
+        <div class="bk-ai-panel">
+          <div class="bk-ai-title">🤖 No-Show Predictor</div>
+          <p class="bk-ai-text">
+            AI monitors no-show probability for each booking. If we predict high no-shows,
+            the system allows slight overbooking to maximise bus capacity.
+          </p>
+        </div>
+
+        <!-- Refund policy -->
+        <div class="bk-card">
+          <div class="bk-card-head">
+            <span>💰</span>
+            <h3>Refund Policy</h3>
+          </div>
+          <div class="bk-card-body">
+            <div class="refund-rows">
+              <div class="refund-row r-full">
+                <span class="refund-pct">100%</span>
+                <span class="refund-desc">Cancel 60+ mins before departure</span>
+              </div>
+              <div class="refund-row r-high">
+                <span class="refund-pct">75%</span>
+                <span class="refund-desc">Cancel 30–60 mins before</span>
+              </div>
+              <div class="refund-row r-mid">
+                <span class="refund-pct">50%</span>
+                <span class="refund-desc">Cancel 15–30 mins before</span>
+              </div>
+              <div class="refund-row r-none">
+                <span class="refund-pct">0%</span>
+                <span class="refund-desc">&lt;15 mins or no-show</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /right col -->
+
+    </div><!-- /bk-cols -->
+  </form>
+
+</div><!-- /bk-wrap -->
+
+{% block extra_js %}
+<script>
+let selectedSeatId = null;
+
+function selectSeat(el) {
+  document.querySelectorAll('.seat-selected').forEach(s => {
+    s.classList.remove('seat-selected');
+    if (s.dataset.aiRec) { s.classList.add('seat-ai'); }
+    else { s.classList.add('seat-free'); }
+  });
+
+  el.classList.remove('seat-free', 'seat-ai');
+  el.classList.add('seat-selected');
+
+  selectedSeatId = el.dataset.seatId;
+  const seatNum  = el.dataset.seatNum;
+
+  document.getElementById('selectedSeatId').value = selectedSeatId;
+
+  const infoBar = document.getElementById('selectedSeatInfo');
+  infoBar.classList.add('active');
+  infoBar.innerHTML = '✅ Seat <strong>' + seatNum + '</strong> selected';
+
+  const payBtn = document.getElementById('payBtn');
+  payBtn.disabled = false;
+  payBtn.textContent = 'Pay KES {{ trip.fare|add:5 }} via M-Pesa →';
+}
+
+document.getElementById('phoneField').addEventListener('input', function() {
+  document.getElementById('phoneInput').value = this.value;
+});
+document.getElementById('phoneInput').value = document.getElementById('phoneField').value;
+</script>
+{% endblock %}
+{% endblock %}

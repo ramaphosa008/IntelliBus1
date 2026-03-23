@@ -1,0 +1,413 @@
+{% extends 'base.html' %}
+{% block title %}AI Chatbot{% endblock %}
+{% block topbar_title %}WhatsApp Chatbot{% endblock %}
+{% block content %}
+
+<style>
+  /* ── Chatbot Page Overrides ── */
+  .cb-wrap {
+    padding: 32px;
+    min-height: 100vh;
+    background: var(--bg);
+  }
+
+  /* Header */
+  .cb-header {
+    margin-bottom: 28px;
+  }
+  .cb-breadcrumb {
+    font-family: 'Fira Code', monospace;
+    font-size: 10.5px;
+    color: var(--slate);
+    letter-spacing: .8px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cb-breadcrumb span { color: var(--gold); font-weight: 600; }
+  .cb-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -.5px;
+    line-height: 1.1;
+  }
+  .cb-sub {
+    font-size: 13.5px;
+    color: var(--slate);
+    margin-top: 6px;
+  }
+
+  /* Layout */
+  .cb-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  /* ── Chat Window ── */
+  .chat-window {
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(26,18,8,.18), 0 4px 16px rgba(26,18,8,.1);
+    border: 1px solid rgba(255,255,255,.06);
+    background: var(--ink);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-header {
+    background: linear-gradient(135deg, #1A1208, #2D2010);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    position: relative;
+    overflow: hidden;
+  }
+  .chat-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 120px 80px at 90% 50%, rgba(212,146,10,.12), transparent);
+    pointer-events: none;
+  }
+  .ch-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 14px rgba(212,146,10,.45);
+    flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .ch-info { position: relative; z-index: 1; }
+  .ch-name {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700; font-size: 14px; color: #fff;
+  }
+  .ch-status {
+    font-size: 10.5px;
+    color: rgba(255,255,255,.45);
+    font-family: 'Fira Code', monospace;
+    margin-top: 2px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .ch-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--electric);
+    animation: pulse 2s infinite;
+  }
+  .ch-langs {
+    margin-left: auto;
+    display: flex; gap: 5px;
+    position: relative; z-index: 1;
+  }
+  .ch-lang-pill {
+    font-family: 'Fira Code', monospace;
+    font-size: 9px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.12);
+    color: rgba(255,255,255,.45);
+    letter-spacing: .5px;
+  }
+
+  /* Messages */
+  .chat-messages {
+    height: 360px;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #0E0C07;
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 3px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: rgba(212,146,10,.3); border-radius: 3px; }
+
+  .msg {
+    max-width: 82%;
+    padding: 11px 15px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    border-radius: 4px 16px 16px 16px;
+    animation: msgIn .22s ease both;
+  }
+  .msg.bot {
+    background: #1A1610;
+    color: rgba(255,255,255,.82);
+    border: 1px solid rgba(255,255,255,.07);
+    align-self: flex-start;
+    border-radius: 4px 16px 16px 16px;
+  }
+  .msg.user {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: var(--ink);
+    font-weight: 500;
+    align-self: flex-end;
+    border-radius: 16px 4px 16px 16px;
+    box-shadow: 0 4px 16px rgba(212,146,10,.35);
+  }
+  @keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Input */
+  .chat-input {
+    padding: 14px 16px;
+    background: #12100A;
+    border-top: 1px solid rgba(255,255,255,.06);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .chat-input input {
+    flex: 1;
+    background: rgba(255,255,255,.05);
+    border: 1.5px solid rgba(255,255,255,.08);
+    border-radius: 24px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-family: 'Outfit', sans-serif;
+    color: #fff;
+    outline: none;
+    transition: all .18s;
+  }
+  .chat-input input::placeholder { color: rgba(255,255,255,.25); }
+  .chat-input input:focus {
+    border-color: rgba(212,146,10,.5);
+    background: rgba(255,255,255,.07);
+    box-shadow: 0 0 0 3px rgba(212,146,10,.1);
+  }
+  .send-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: all .18s;
+    box-shadow: 0 3px 10px rgba(212,146,10,.4);
+    flex-shrink: 0;
+  }
+  .send-btn:hover { transform: scale(1.1); box-shadow: 0 5px 18px rgba(212,146,10,.5); }
+
+  /* ── Right Column ── */
+  .cb-right { display: flex; flex-direction: column; gap: 16px; }
+
+  /* AI Panel */
+  .ai-panel {
+    background: linear-gradient(145deg, var(--ink) 0%, #251C0D 100%);
+    border-radius: 18px;
+    padding: 22px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(212,146,10,.15);
+    box-shadow: 0 8px 32px rgba(26,18,8,.2);
+  }
+  .ai-panel::before {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(212,146,10,.18), transparent 65%);
+    pointer-events: none;
+  }
+  .ai-panel::after {
+    content: '';
+    position: absolute;
+    bottom: -30px; left: -20px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(29,184,122,.1), transparent 65%);
+    pointer-events: none;
+  }
+  .aip-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 9.5px; font-weight: 600;
+    color: var(--gold2);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 7px;
+    position: relative; z-index: 1;
+  }
+  .aip-label::before {
+    content: '';
+    width: 18px; height: 1px;
+    background: var(--gold2);
+    opacity: .5;
+  }
+  .aip-body {
+    font-size: 13.5px;
+    color: rgba(255,255,255,.72);
+    line-height: 1.7;
+    position: relative; z-index: 1;
+  }
+  .aip-tags {
+    margin-top: 14px;
+    display: flex; gap: 6px; flex-wrap: wrap;
+    position: relative; z-index: 1;
+  }
+
+  /* Phrases card */
+  .phrases-card {
+    background: var(--surface);
+    border-radius: 18px;
+    border: 1px solid var(--mist);
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(26,18,8,.07);
+  }
+  .phrases-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--mist);
+    display: flex; align-items: center; gap: 9px;
+    background: linear-gradient(180deg, #fff, rgba(247,245,240,.6));
+  }
+  .phrases-head h3 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700; font-size: 14.5px; color: var(--ink);
+  }
+  .phrases-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+  .phrase-item {
+    padding: 11px 14px;
+    background: var(--fog);
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .2s;
+    border: 1.5px solid var(--mist);
+    color: var(--ink2);
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Outfit', sans-serif;
+    position: relative;
+    overflow: hidden;
+  }
+  .phrase-item::after {
+    content: '→';
+    position: absolute; right: 14px;
+    font-size: 12px; color: var(--gold);
+    opacity: 0;
+    transition: all .2s;
+    transform: translateX(-4px);
+  }
+  .phrase-item:hover {
+    border-color: var(--gold);
+    background: rgba(212,146,10,.04);
+    padding-right: 34px;
+  }
+  .phrase-item:hover::after { opacity: 1; transform: translateX(0); }
+  .phrase-flag { font-size: 16px; flex-shrink: 0; }
+
+  /* Tags */
+  .tag { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:10.5px;font-weight:600;font-family:'Fira Code',monospace }
+  .tag-green { background:rgba(29,184,122,.12);color:#0A9E63 }
+  .tag-blue  { background:rgba(37,99,235,.1);color:#2563EB }
+  .tag-gold  { background:rgba(212,146,10,.14);color:#A06C00 }
+  .tag-purple{ background:rgba(124,58,237,.1);color:#7C3AED }
+</style>
+
+<div class="cb-wrap">
+
+  <!-- Header -->
+  <div class="cb-header">
+    <div class="cb-breadcrumb">
+      <span>Passenger</span>
+      <span style="color:var(--slate)">›</span>
+      WhatsApp Chatbot
+    </div>
+    <h1 class="cb-title">AI Chatbot Booking</h1>
+    <p class="cb-sub">Book in Swahili, English, or Sheng — no app required</p>
+  </div>
+
+  <!-- Grid -->
+  <div class="cb-grid">
+
+    <!-- Chat Window -->
+    <div class="chat-window">
+      <div class="chat-header">
+        <div class="ch-avatar">🤖</div>
+        <div class="ch-info">
+          <div class="ch-name">SuperMetro Bot</div>
+          <div class="ch-status"><span class="ch-dot"></span> Online · Always available</div>
+        </div>
+        <div class="ch-langs">
+          <span class="ch-lang-pill">SW</span>
+          <span class="ch-lang-pill">EN</span>
+          <span class="ch-lang-pill">SH</span>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg bot">👋 Habari! Mimi ni SuperMetro Bot. Naweza kukusaidia kuhifadhi tiketi, kuangalia ratiba, au kujua bei. Unataka nini leo?</div>
+        <div class="msg user">Nataka kwenda Kikuyu kesho asubuhi</div>
+        <div class="msg bot">Sawa! 🚌 Trips zinazopatikana kesho asubuhi Kencom → Kikuyu:<br><br>1️⃣ <strong>06:30AM</strong> · KES 80 · 3 seats left<br>2️⃣ <strong>07:00AM</strong> · KES 80 · 12 seats left<br>3️⃣ <strong>07:30AM</strong> · KES 65 · Off-peak deal! 28 seats<br><br>Reply with 1, 2, au 3 kuchagua 👇</div>
+        <div class="msg user">3</div>
+        <div class="msg bot">✅ Umechagua 07:30AM trip!<br><br>📋 Confirm booking:<br>• Kencom → Kikuyu<br>• Kesho 07:30AM<br>• KES 65 (off-peak)<br><br>AI inashauriwa Seat 8C (window). Reply <strong>YES</strong> to pay via M-Pesa 📱</div>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" id="chatIn" placeholder="Type in Swahili, English, or Sheng..."
+               onkeypress="if(event.key==='Enter')sendChat()">
+        <button class="send-btn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="cb-right">
+
+      <!-- AI Panel -->
+      <div class="ai-panel">
+        <div class="aip-label">🤖 AI Feature #6 — Chatbot NLP</div>
+        <div class="aip-body">
+          This chatbot is powered by an NLP model fine-tuned on
+          <strong style="color:var(--gold2)">Swahili + English + Sheng</strong>.
+          It handles the complete booking flow without a web app — critical for
+          passengers with basic smartphones.
+        </div>
+        <div class="aip-tags">
+          <span class="tag tag-green">Swahili</span>
+          <span class="tag tag-blue">English</span>
+          <span class="tag tag-purple">Sheng</span>
+          <span class="tag tag-gold">M-Pesa STK</span>
+        </div>
+      </div>
+
+      <!-- Try These Phrases -->
+      <div class="phrases-card">
+        <div class="phrases-head">
+          <span>💡</span>
+          <h3>Try These Phrases</h3>
+        </div>
+        <div class="phrases-body">
+          <div class="phrase-item" onclick="injectChat('Ninaenda Rongai saa tatu asubuhi')">
+            <span class="phrase-flag">🇰🇪</span>
+            "Ninaenda Rongai saa tatu asubuhi"
+          </div>
+          <div class="phrase-item" onclick="injectChat('Niko late, can I reschedule my 7am trip?')">
+            <span class="phrase-flag">🗣️</span>
+            "Niko late, can I reschedule?"
+          </div>
+          <div class="phrase-item" onclick="injectChat('Refund yangu iko wapi?')">
+            <span class="phrase-flag">💰</span>
+            "Refund yangu iko wapi?"
+          </div>
+          <div class="phrase-item" onclick="injectChat('Mangapi ya seats bado Kawangware 8am?')">
+            <span class="phrase-flag">🔢</span>
+            "Mangapi ya seats Kawangware 8am?"
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

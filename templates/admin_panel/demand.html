@@ -1,0 +1,618 @@
+{% extends 'base2.html' %}
+{% block title %}Demand Forecasting{% endblock %}
+{% block topbar_title %}AI Demand Forecasting{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --df-ink: #1A1A2E;
+    --df-slate: #5A6478;
+    --df-mist: #F7F8FA;
+    --df-border: rgba(0,0,0,0.08);
+    --df-gold: #C9952A;
+    --df-gold-bg: #FEF3DC;
+    --df-green: #1A8C5B;
+    --df-green-bg: #E8F5EE;
+    --df-red: #C0392B;
+    --df-red-bg: #FDECEA;
+    --df-blue: #1A5FAB;
+    --df-blue-bg: #E8F0FB;
+    --df-teal: #0891B2;
+    --df-teal-bg: #E0F6FB;
+    --df-purple: #6C3FC8;
+    --df-purple-bg: #EDE8FA;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .df-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--df-ink);
+  }
+
+  .df-breadcrumb { font-size: 12px; color: var(--df-slate); margin-bottom: 6px; }
+  .df-breadcrumb a { color: var(--df-slate); text-decoration: none; }
+  .df-breadcrumb a:hover { color: var(--df-ink); }
+
+  .df-header { margin-bottom: 22px; }
+  .df-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px; }
+  .df-header p { font-size: 13.5px; color: var(--df-slate); margin: 0; }
+
+  /* AI panel */
+  .df-ai-panel {
+    background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .df-ai-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .df-ai-title { font-size: 13px; font-weight: 700; color: #C9952A; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .df-ai-text { font-size: 13.5px; color: rgba(255,255,255,0.82); line-height: 1.6; margin: 0; }
+  .df-ai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .df-ai-chip {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.75);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  /* Stats */
+  .df-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .df-stat {
+    background: #fff;
+    border: 1px solid var(--df-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .df-stat::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent, var(--df-teal));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .df-stat-icon { font-size: 20px; margin-bottom: 10px; }
+  .df-stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--df-slate); margin-bottom: 4px; }
+  .df-stat-value { font-size: 26px; font-weight: 800; letter-spacing: -1px; line-height: 1; margin-bottom: 4px; }
+  .df-stat-sub { font-size: 12px; color: var(--df-slate); }
+  .trend-up { color: var(--df-green); font-weight: 600; }
+  .trend-dn { color: var(--df-red); font-weight: 600; }
+
+  /* Card */
+  .df-card {
+    background: #fff;
+    border: 1px solid var(--df-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .df-card:last-child { margin-bottom: 0; }
+  .df-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--df-border);
+    background: var(--df-mist);
+  }
+  .df-card-head h3 { font-size: 14px; font-weight: 700; margin: 0; }
+  .df-card-body { padding: 20px; }
+  .ml-auto { margin-left: auto; }
+
+  /* Two-col */
+  .df-cols {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 900px) { .df-cols { grid-template-columns: 1fr; } }
+
+  /* Chart area */
+  .df-chart-wrap { padding: 20px; }
+  .df-chart-legend {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .df-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--df-slate);
+    font-weight: 600;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-dot.actual   { background: var(--df-blue); }
+  .legend-dot.forecast { background: var(--df-gold); }
+  .legend-dot.upper    { background: rgba(201,149,42,0.3); }
+
+  /* SVG chart */
+  .df-chart-svg { width: 100%; overflow: visible; }
+
+  /* Hourly demand bar chart */
+  .hourly-bar { transition: opacity 0.15s; cursor: default; }
+  .hourly-bar:hover { opacity: 0.8; }
+
+  /* Route forecast table */
+  .df-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .df-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--df-slate);
+    background: var(--df-mist);
+    border-bottom: 1px solid var(--df-border);
+    white-space: nowrap;
+  }
+  .df-table tbody tr { border-bottom: 1px solid rgba(0,0,0,0.04); transition: background 0.12s; }
+  .df-table tbody tr:last-child { border-bottom: none; }
+  .df-table tbody tr:hover { background: #FAFBFC; }
+  .df-table td { padding: 11px 16px; vertical-align: middle; }
+
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px; }
+  .route-name { font-weight: 700; font-size: 13px; }
+  .route-arrow { color: var(--df-slate); margin: 0 2px; }
+
+  /* Confidence bar */
+  .conf-wrap { display: flex; align-items: center; gap: 8px; }
+  .conf-track { width: 56px; height: 5px; background: rgba(0,0,0,0.08); border-radius: 99px; overflow: hidden; flex-shrink: 0; }
+  .conf-fill { height: 100%; border-radius: 99px; }
+  .conf-fill.high   { background: var(--df-green); }
+  .conf-fill.medium { background: var(--df-gold); }
+  .conf-fill.low    { background: var(--df-red); }
+  .conf-label { font-size: 11.5px; font-weight: 700; }
+  .conf-label.high   { color: var(--df-green); }
+  .conf-label.medium { color: var(--df-gold); }
+  .conf-label.low    { color: var(--df-red); }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .tag-green  { background: var(--df-green-bg);  color: var(--df-green); }
+  .tag-gold   { background: var(--df-gold-bg);   color: var(--df-gold); }
+  .tag-red    { background: var(--df-red-bg);    color: var(--df-red); }
+  .tag-blue   { background: var(--df-blue-bg);   color: var(--df-blue); }
+  .tag-teal   { background: var(--df-teal-bg);   color: var(--df-teal); }
+  .tag-purple { background: var(--df-purple-bg); color: var(--df-purple); }
+
+  /* Peak alerts */
+  .peak-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    margin-bottom: 8px;
+  }
+  .peak-alert:last-child { margin-bottom: 0; }
+  .peak-alert.high   { background: rgba(192,57,43,.05);  border-color: rgba(192,57,43,.18); }
+  .peak-alert.medium { background: rgba(201,149,42,.05); border-color: rgba(201,149,42,.18); }
+  .peak-alert.low    { background: rgba(26,140,91,.05);  border-color: rgba(26,140,91,.18); }
+  .peak-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .peak-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .peak-desc  { font-size: 12px; color: var(--df-slate); line-height: 1.5; }
+
+  /* Model info grid */
+  .model-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .model-item {
+    background: var(--df-mist);
+    border: 1px solid var(--df-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .model-item-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--df-slate); margin-bottom: 4px; }
+  .model-item-value { font-size: 14px; font-weight: 700; }
+  .model-item-sub   { font-size: 11.5px; color: var(--df-slate); margin-top: 2px; }
+</style>
+
+<div class="df-wrap">
+
+  <!-- Header -->
+  <div class="df-header">
+    <div class="df-breadcrumb">
+      <a href="{% url 'admin_panel:dashboard' %}">Dashboard</a> › Demand Forecasting
+    </div>
+    <h1>AI Demand Forecasting</h1>
+    <p>Feature #1 · LSTM Neural Network · 7-day rolling forecast with confidence intervals</p>
+  </div>
+
+  <!-- AI panel -->
+  <div class="df-ai-panel">
+    <div class="df-ai-icon">🤖</div>
+    <div style="flex:1">
+      <div class="df-ai-title">LSTM Demand Forecast Model</div>
+      <p class="df-ai-text">
+        A Long Short-Term Memory neural network trained on 18 months of booking history,
+        weather signals, public holidays, and school calendars. Forecasts per-route
+        passenger demand 7 days ahead, updated every 6 hours. MAE: 4.2 passengers/trip.
+      </p>
+      <div class="df-ai-chips">
+        <span class="df-ai-chip">📅 18-month training window</span>
+        <span class="df-ai-chip">🔄 6-hour refresh cycle</span>
+        <span class="df-ai-chip">📏 MAE: 4.2</span>
+        <span class="df-ai-chip">🎯 91% accuracy</span>
+        <span class="df-ai-chip">☀️ Weather signals</span>
+        <span class="df-ai-chip">📆 Holiday calendar</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="df-stats">
+    <div class="df-stat" style="--accent:#1A5FAB">
+      <div class="df-stat-icon">📈</div>
+      <div class="df-stat-label">Forecast Today</div>
+      <div class="df-stat-value">{{ total_forecast_today|default:"1,840" }}</div>
+      <div class="df-stat-sub"><span class="trend-up">↑ 14%</span> vs 7-day avg</div>
+    </div>
+    <div class="df-stat" style="--accent:#1A8C5B">
+      <div class="df-stat-icon">🎯</div>
+      <div class="df-stat-label">Model Accuracy</div>
+      <div class="df-stat-value">91%</div>
+      <div class="df-stat-sub">MAE 4.2 passengers</div>
+    </div>
+    <div class="df-stat" style="--accent:#C9952A">
+      <div class="df-stat-icon">⚡</div>
+      <div class="df-stat-label">Peak Hour</div>
+      <div class="df-stat-value">07:30</div>
+      <div class="df-stat-sub">Est. 340 passengers</div>
+    </div>
+    <div class="df-stat" style="--accent:#C0392B">
+      <div class="df-stat-icon">🚨</div>
+      <div class="df-stat-label">Capacity Alerts</div>
+      <div class="df-stat-value">3</div>
+      <div class="df-stat-sub">Routes near full today</div>
+    </div>
+    <div class="df-stat" style="--accent:#6C3FC8">
+      <div class="df-stat-icon">🔄</div>
+      <div class="df-stat-label">Last Updated</div>
+      <div class="df-stat-value" style="font-size:18px">06:00</div>
+      <div class="df-stat-sub">Next refresh at 12:00</div>
+    </div>
+  </div>
+
+  <!-- Chart + Peak alerts -->
+  <div class="df-cols">
+
+    <!-- 7-day forecast chart -->
+    <div class="df-card">
+      <div class="df-card-head">
+        <span>📊</span>
+        <h3>7-Day Passenger Demand Forecast</h3>
+        <span class="tag tag-blue ml-auto">LSTM Model</span>
+      </div>
+      <div class="df-chart-wrap">
+        <div class="df-chart-legend">
+          <div class="df-legend-item"><div class="legend-dot actual"></div>Actual bookings</div>
+          <div class="df-legend-item"><div class="legend-dot forecast"></div>AI forecast</div>
+          <div class="df-legend-item"><div class="legend-dot upper" style="border-radius:2px;width:14px;height:8px"></div>Confidence band</div>
+        </div>
+        <!-- SVG line chart — static example data -->
+        <svg class="df-chart-svg" viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="conf-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#C9952A" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#C9952A" stop-opacity="0.03"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Y-axis grid lines -->
+          <line x1="52" y1="20"  x2="660" y2="20"  stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+          <line x1="52" y1="65"  x2="660" y2="65"  stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+          <line x1="52" y1="110" x2="660" y2="110" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+          <line x1="52" y1="155" x2="660" y2="155" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+          <line x1="52" y1="200" x2="660" y2="200" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
+
+          <!-- Y axis labels -->
+          <text x="44" y="24"  text-anchor="end" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">2000</text>
+          <text x="44" y="69"  text-anchor="end" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">1500</text>
+          <text x="44" y="114" text-anchor="end" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">1000</text>
+          <text x="44" y="159" text-anchor="end" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">500</text>
+          <text x="44" y="204" text-anchor="end" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">0</text>
+
+          <!-- X axis day labels -->
+          <text x="100" y="218" text-anchor="middle" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">Mon</text>
+          <text x="193" y="218" text-anchor="middle" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">Tue</text>
+          <text x="286" y="218" text-anchor="middle" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">Wed</text>
+          <text x="379" y="218" text-anchor="middle" font-size="10" fill="#5A6478" font-family="Inter,sans-serif">Thu ▸ today</text>
+          <text x="472" y="218" text-anchor="middle" font-size="10" fill="#C9952A" font-family="Inter,sans-serif" font-weight="700">Fri</text>
+          <text x="565" y="218" text-anchor="middle" font-size="10" fill="#C9952A" font-family="Inter,sans-serif" font-weight="700">Sat</text>
+          <text x="640" y="218" text-anchor="middle" font-size="10" fill="#C9952A" font-family="Inter,sans-serif" font-weight="700">Sun</text>
+
+          <!-- Today divider -->
+          <line x1="425" y1="15" x2="425" y2="205" stroke="#C9952A" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+
+          <!-- Confidence band (forecast days only) -->
+          <polygon
+            points="425,62 472,48 520,52 565,30 640,70  640,105 565,88 520,95 472,88 425,90"
+            fill="url(#conf-grad)" />
+
+          <!-- Actual line (Mon–Thu) -->
+          <polyline
+            points="100,95 193,110 286,88 379,105"
+            fill="none" stroke="#1A5FAB" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+          <!-- Forecast line (Thu–Sun, dashed) -->
+          <polyline
+            points="379,105 425,72 472,62 520,68 565,52 640,85"
+            fill="none" stroke="#C9952A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+
+          <!-- Actual data point dots -->
+          <circle cx="100" cy="95"  r="4" fill="#1A5FAB" stroke="#fff" stroke-width="2"/>
+          <circle cx="193" cy="110" r="4" fill="#1A5FAB" stroke="#fff" stroke-width="2"/>
+          <circle cx="286" cy="88"  r="4" fill="#1A5FAB" stroke="#fff" stroke-width="2"/>
+          <circle cx="379" cy="105" r="4" fill="#1A5FAB" stroke="#fff" stroke-width="2"/>
+
+          <!-- Forecast dots -->
+          <circle cx="425" cy="72"  r="4" fill="#C9952A" stroke="#fff" stroke-width="2"/>
+          <circle cx="472" cy="62"  r="4" fill="#C9952A" stroke="#fff" stroke-width="2"/>
+          <circle cx="520" cy="68"  r="4" fill="#C9952A" stroke="#fff" stroke-width="2"/>
+          <circle cx="565" cy="52"  r="4" fill="#C9952A" stroke="#fff" stroke-width="2"/>
+          <circle cx="640" cy="85"  r="4" fill="#C9952A" stroke="#fff" stroke-width="2"/>
+
+          <!-- Value labels on forecast -->
+          <text x="472" y="54"  text-anchor="middle" font-size="10" fill="#C9952A" font-family="Inter,sans-serif" font-weight="700">1,840</text>
+          <text x="565" y="44"  text-anchor="middle" font-size="10" fill="#C9952A" font-family="Inter,sans-serif" font-weight="700">2,100</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Peak alerts -->
+    <div>
+      <div class="df-card">
+        <div class="df-card-head">
+          <span>⚡</span>
+          <h3>Peak Demand Alerts</h3>
+        </div>
+        <div class="df-card-body" style="padding:14px">
+
+          <div class="peak-alert high">
+            <div class="peak-icon">🚨</div>
+            <div>
+              <div class="peak-title">Fri 07:00–09:00 · Nairobi→Mombasa</div>
+              <div class="peak-desc">Forecast 98% capacity. Consider adding a second bus or raising fares via dynamic pricing.</div>
+            </div>
+          </div>
+
+          <div class="peak-alert high">
+            <div class="peak-icon">🚨</div>
+            <div>
+              <div class="peak-title">Sat 16:00–18:00 · Kisumu→Nairobi</div>
+              <div class="peak-desc">Weekend return surge. Forecast 340 passengers vs 280 capacity. Pre-allocate fleet.</div>
+            </div>
+          </div>
+
+          <div class="peak-alert medium">
+            <div class="peak-icon">⚠️</div>
+            <div>
+              <div class="peak-title">Fri 17:00–19:00 · Nakuru→Nairobi</div>
+              <div class="peak-desc">Forecast 74% load. Monitor — may escalate if weather worsens.</div>
+            </div>
+          </div>
+
+          <div class="peak-alert low">
+            <div class="peak-icon">✅</div>
+            <div>
+              <div class="peak-title">Sun · All routes</div>
+              <div class="peak-desc">Low demand forecast. Consider off-peak discount to drive ridership.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /df-cols -->
+
+  <!-- Route-level forecast table -->
+  <div class="df-card" style="margin-bottom:20px">
+    <div class="df-card-head">
+      <span>🗺️</span>
+      <h3>Route-Level Forecast — Next 7 Days</h3>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="df-table">
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>Today</th>
+            <th>Tomorrow</th>
+            <th>Weekend Peak</th>
+            <th>7-Day Total</th>
+            <th>Confidence</th>
+            <th>Alert</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for forecast in route_forecasts %}
+          <tr>
+            <td>
+              <span class="route-name">
+                {{ forecast.route.origin }}<span class="route-arrow">→</span>{{ forecast.route.destination }}
+              </span>
+            </td>
+            <td><span class="mono">{{ forecast.today }}</span></td>
+            <td><span class="mono">{{ forecast.tomorrow }}</span></td>
+            <td><span class="mono">{{ forecast.weekend_peak }}</span></td>
+            <td><span class="mono" style="font-weight:700">{{ forecast.seven_day_total }}</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track">
+                  <div class="conf-fill {% if forecast.confidence >= 80 %}high{% elif forecast.confidence >= 60 %}medium{% else %}low{% endif %}"
+                      style="width:{% if forecast.confidence %}{{ forecast.confidence|floatformat:0 }}{% else %}0{% endif %}%">
+                </div>
+                <span class="conf-label {% if forecast.confidence >= 80 %}high{% elif forecast.confidence >= 60 %}medium{% else %}low{% endif %}">
+                  {{ forecast.confidence }}%
+                </span>
+              </div>
+            </td>
+            <td>
+              {% if forecast.alert == 'critical' %}<span class="tag tag-red">🚨 Full</span>
+              {% elif forecast.alert == 'warning'  %}<span class="tag tag-gold">⚠ High</span>
+              {% elif forecast.alert == 'low'      %}<span class="tag tag-teal">↓ Low</span>
+              {% else                              %}<span class="tag tag-green">✓ Normal</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <!-- Example static rows shown when no context data -->
+          <tr>
+            <td><span class="route-name">Nairobi<span class="route-arrow">→</span>Mombasa</span></td>
+            <td><span class="mono">412</span></td>
+            <td><span class="mono">388</span></td>
+            <td><span class="mono">520</span></td>
+            <td><span class="mono" style="font-weight:700">2,840</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track"><div class="conf-fill high" style="width:92%"></div></div>
+                <span class="conf-label high">92%</span>
+              </div>
+            </td>
+            <td><span class="tag tag-red">🚨 Full</span></td>
+          </tr>
+          <tr>
+            <td><span class="route-name">Kisumu<span class="route-arrow">→</span>Nairobi</span></td>
+            <td><span class="mono">275</span></td>
+            <td><span class="mono">298</span></td>
+            <td><span class="mono">340</span></td>
+            <td><span class="mono" style="font-weight:700">1,920</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track"><div class="conf-fill high" style="width:87%"></div></div>
+                <span class="conf-label high">87%</span>
+              </div>
+            </td>
+            <td><span class="tag tag-gold">⚠ High</span></td>
+          </tr>
+          <tr>
+            <td><span class="route-name">Nakuru<span class="route-arrow">→</span>Nairobi</span></td>
+            <td><span class="mono">188</span></td>
+            <td><span class="mono">204</span></td>
+            <td><span class="mono">230</span></td>
+            <td><span class="mono" style="font-weight:700">1,340</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track"><div class="conf-fill medium" style="width:74%"></div></div>
+                <span class="conf-label medium">74%</span>
+              </div>
+            </td>
+            <td><span class="tag tag-green">✓ Normal</span></td>
+          </tr>
+          <tr>
+            <td><span class="route-name">Nairobi<span class="route-arrow">→</span>Eldoret</span></td>
+            <td><span class="mono">142</span></td>
+            <td><span class="mono">130</span></td>
+            <td><span class="mono">165</span></td>
+            <td><span class="mono" style="font-weight:700">980</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track"><div class="conf-fill medium" style="width:68%"></div></div>
+                <span class="conf-label medium">68%</span>
+              </div>
+            </td>
+            <td><span class="tag tag-teal">↓ Low</span></td>
+          </tr>
+          <tr>
+            <td><span class="route-name">GPO<span class="route-arrow">→</span>Langata</span></td>
+            <td><span class="mono">94</span></td>
+            <td><span class="mono">88</span></td>
+            <td><span class="mono">120</span></td>
+            <td><span class="mono" style="font-weight:700">640</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track"><div class="conf-fill low" style="width:55%"></div></div>
+                <span class="conf-label low">55%</span>
+              </div>
+            </td>
+            <td><span class="tag tag-green">✓ Normal</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Model info -->
+  <div class="df-card">
+    <div class="df-card-head">
+      <span>🧠</span>
+      <h3>Model Details</h3>
+    </div>
+    <div class="df-card-body">
+      <div class="model-grid">
+        <div class="model-item">
+          <div class="model-item-label">Architecture</div>
+          <div class="model-item-value">LSTM (2 layers)</div>
+          <div class="model-item-sub">128 hidden units · dropout 0.2</div>
+        </div>
+        <div class="model-item">
+          <div class="model-item-label">Training Data</div>
+          <div class="model-item-value">18 months</div>
+          <div class="model-item-sub">~2.4M booking records</div>
+        </div>
+        <div class="model-item">
+          <div class="model-item-label">Input Features</div>
+          <div class="model-item-value">12 signals</div>
+          <div class="model-item-sub">Time, weather, holidays, events</div>
+        </div>
+        <div class="model-item">
+          <div class="model-item-label">Forecast Horizon</div>
+          <div class="model-item-value">7 days</div>
+          <div class="model-item-sub">Hourly resolution per route</div>
+        </div>
+        <div class="model-item">
+          <div class="model-item-label">Accuracy (MAE)</div>
+          <div class="model-item-value" style="color:var(--df-green)">4.2 pax</div>
+          <div class="model-item-sub">Mean absolute error per trip</div>
+        </div>
+        <div class="model-item">
+          <div class="model-item-label">Retrain Cadence</div>
+          <div class="model-item-value">Weekly</div>
+          <div class="model-item-sub">Every Monday 02:00 EAT</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
